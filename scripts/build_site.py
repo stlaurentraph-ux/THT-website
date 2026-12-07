@@ -934,6 +934,55 @@ CHERCHE_EN_STRINGS: list[tuple[str, str]] = [
 ]
 
 
+HOMEPAGE_AGENDA_ROW_FR = (
+    '<div style="display:flex;gap:20px;padding:14px 0;border-top:1px solid rgba(233,236,242,.12);'
+    "border-bottom:1px solid rgba(233,236,242,.12)\">"
+    '<span style="color:#5ec9ff;width:90px">12 mars 2027</span>'
+    '<span style="flex:1;font-weight:500">FLEUR</span>'
+    '<span style="color:rgba(233,236,242,.6)">Centre culturel Le Chaplin — Mantes-la-Jolie</span></div>'
+)
+HOMEPAGE_AGENDA_ROW_EN = (
+    '<div style="display:flex;gap:20px;padding:14px 0;border-top:1px solid rgba(233,236,242,.12);'
+    "border-bottom:1px solid rgba(233,236,242,.12)\">"
+    '<span style="color:#5ec9ff;width:90px">12 March 2027</span>'
+    '<span style="flex:1;font-weight:500">FLEUR</span>'
+    '<span style="color:rgba(233,236,242,.6)">Centre culturel Le Chaplin — Mantes-la-Jolie</span></div>'
+)
+_AGENDA_LIST_OPEN = (
+    "<div style=\"display:flex;flex-direction:column;font:400 13px 'IBM Plex Mono',monospace\">"
+)
+
+
+def fix_homepage_agenda(template: str) -> str:
+    if "12 mars 2027" in template and "dates d'exemple" not in template and "sample dates" not in template:
+        return template
+    template = re.sub(
+        r"<div style=\"display:flex;flex-direction:column;font:400 13px 'IBM Plex Mono',monospace\">"
+        r"\s*<div style=\"display:flex;gap:20px;padding:14px 0;border-top:1px solid rgba\(233,236,242,.12\)\">"
+        r"<span style=\"color:#5ec9ff;width:90px\">12\.09\.26</span>.*?"
+        r"\* dates d'exemple — à remplacer par votre calendrier</div>",
+        _AGENDA_LIST_OPEN + HOMEPAGE_AGENDA_ROW_FR + "</div>",
+        template,
+        count=1,
+        flags=re.DOTALL,
+    )
+    template = re.sub(
+        r"<div style=\"display:flex;flex-direction:column;font:400 13px 'IBM Plex Mono',monospace\">"
+        r"\s*<div style=\"display:flex;gap:20px;padding:14px 0;border-top:1px solid rgba\(233,236,242,.12\)\">"
+        r"<span style=\"color:#5ec9ff;width:90px\">12\.09\.26</span>.*?"
+        r"\* sample dates — replace with your calendar</div>",
+        _AGENDA_LIST_OPEN + HOMEPAGE_AGENDA_ROW_EN + "</div>",
+        template,
+        count=1,
+        flags=re.DOTALL,
+    )
+    if "12 mars 2027" not in template:
+        raise RuntimeError("homepage agenda patch did not match French block")
+    if "12 March 2027" not in template:
+        raise RuntimeError("homepage agenda patch did not match English block")
+    return template
+
+
 def apply_cherche_en_copy(template: str, lang: str) -> str:
     if lang != "en":
         return template
@@ -1194,6 +1243,7 @@ def patch_template(template: str, page: str, lang: str) -> str:
     template = fix_festival_name(template)
     if page == "index.html":
         template = fix_wp_urls(template)
+        template = fix_homepage_agenda(template)
         template = fix_newsletter(template, "fr")
         template = fix_newsletter(template, "en")
         template = template.replace(
