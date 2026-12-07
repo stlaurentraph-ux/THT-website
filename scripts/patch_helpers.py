@@ -16,7 +16,7 @@ def patch_bundler_preserve_seo(html: str) -> str:
       const tags = window.__thtShellHeadTags;
       if (!tags || !tags.length) return;
       const head = document.head;
-      head.querySelectorAll('title, meta[name="description"], meta[name="viewport"], link[rel="canonical"], link[rel="alternate"], link[rel="icon"], meta[property^="og:"], meta[name^="twitter:"], script[type="application/ld+json"]').forEach((n) => n.remove());
+      head.querySelectorAll('title, meta[name="description"], meta[name="viewport"], link[rel="canonical"], link[rel="alternate"], link[rel="icon"], meta[property^="og:"], meta[name^="twitter:"], script[type="application/ld+json"], style#tht-responsive').forEach((n) => n.remove());
       for (const node of tags) head.appendChild(node);
       if (window.__thtShellLang) document.documentElement.setAttribute('lang', window.__thtShellLang);
       if (window.__thtShellTitle) {
@@ -31,7 +31,7 @@ def patch_bundler_preserve_seo(html: str) -> str:
     window.__thtShellLang = document.documentElement.getAttribute('lang') || '';
     window.__thtShellTitle = document.title || '';
     window.__thtShellHeadTags = Array.from(document.head.querySelectorAll(
-      'title, meta[name="description"], meta[name="viewport"], link[rel="canonical"], link[rel="alternate"], link[rel="icon"], meta[property^="og:"], meta[name^="twitter:"], script[type="application/ld+json"]'
+      'title, meta[name="description"], meta[name="viewport"], link[rel="canonical"], link[rel="alternate"], link[rel="icon"], meta[property^="og:"], meta[name^="twitter:"], script[type="application/ld+json"], style#tht-responsive'
     )).map((n) => n.cloneNode());
 """
     html = html.replace(

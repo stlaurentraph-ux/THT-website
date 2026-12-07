@@ -790,10 +790,7 @@ def head_block(page: str, lang: str, styles: str) -> str:
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 {ld_json_script_tag(page, lang)}
   <style>{styles}
-  @media (max-width: 900px) {{
-    [data-screen-label] {{ min-width: 0 !important; }}
-    div[style*="min-width:1100px"] {{ min-width: 0 !important; }}
-  }}
+{mobile_responsive_css()}
   </style>
 </head>
 <body>
@@ -891,6 +888,78 @@ def set_default_locale(template: str, lang: str) -> str:
     if ROOT_LOCALE_STATE_OLD in template:
         template = template.replace(ROOT_LOCALE_STATE_OLD, ROOT_LOCALE_STATE_NEW, 1)
     return template
+MOBILE_MAX_WIDTH_PX = 1099
+DESKTOP_MIN_WIDTH_PX = 1100
+
+
+def mobile_responsive_css() -> str:
+    """Reflow below desktop canvas width; desktop (>=1100px) unchanged."""
+    return f"""
+  @media (max-width: {MOBILE_MAX_WIDTH_PX}px) {{
+    html, body {{ overflow-x: clip; max-width: 100%; }}
+    [data-screen-label] {{
+      min-width: 0 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      box-sizing: border-box !important;
+    }}
+    div[style*="min-width:1100px"] {{
+      min-width: 0 !important;
+      max-width: 100% !important;
+    }}
+    div[style*="display:grid"][style*="grid-template-columns"] {{
+      display: flex !important;
+      flex-direction: column !important;
+      width: 100% !important;
+    }}
+    div[style*="display:flex"][style*="gap:18px"]:not([style*="flex-direction:column"]) {{
+      flex-direction: column !important;
+    }}
+    div[style*="justify-content:space-between"][style*="align-items:baseline"] {{
+      flex-wrap: wrap !important;
+      gap: 12px !important;
+    }}
+    div[style*="gap:24px"][style*="align-items:center"] {{
+      flex-wrap: wrap !important;
+      row-gap: 8px !important;
+    }}
+    div[style*="gap:20px"][style*="border-top:1px solid"] {{
+      flex-direction: column !important;
+      align-items: flex-start !important;
+      gap: 8px !important;
+    }}
+  span[style*="width:90px"] {{ width: auto !important; }}
+    [style*="padding:44px"] {{
+      padding-left: 20px !important;
+      padding-right: 20px !important;
+    }}
+    [style*="max-width:330px"] {{ max-width: 100% !important; }}
+    div[style*="height:640px"] {{
+      height: min(70vw, 420px) !important;
+      min-height: 260px !important;
+    }}
+    iframe {{ max-width: 100%; }}
+    video {{ max-width: 100%; height: auto; }}
+  }}
+"""
+
+
+def mobile_responsive_style_tag() -> str:
+    return f'<style id="tht-responsive">{mobile_responsive_css().strip()}</style>'
+
+
+def inject_mobile_responsive_css(template: str) -> str:
+    if 'id="tht-responsive"' in template:
+        return template
+    tag = mobile_responsive_style_tag()
+    needle = '<helmet data-dc-atomics="">'
+    if needle in template:
+        return template.replace(needle, needle + "\n" + tag, 1)
+    if "<head>" in template:
+        return template.replace("<head>", "<head>\n" + tag, 1)
+    return tag + template
+
+
 def fix_homepage_duration(template: str) -> str:
     template = template.replace("duo · 25 min", "duo · 50 min")
     template = re.sub(r"\b25 min · Nana", "50 min · Nana", template)
@@ -1265,7 +1334,7 @@ def patch_template(template: str, page: str, lang: str) -> str:
             "▶ Cherche en Corps in San Francisco",
             "▶ Cherche en Corps — teaser",
         )
-    return template
+    return inject_mobile_responsive_css(template)
 
 
 uuid_map_global: dict[str, str] = {}

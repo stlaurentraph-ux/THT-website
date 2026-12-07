@@ -20,7 +20,7 @@ PAGES = [
 ]
 
 
-def check(page, path: str) -> list[str]:
+def check(page, path: str, viewport_width: int) -> list[str]:
     errors: list[str] = []
     console: list[str] = []
 
@@ -48,12 +48,19 @@ def check(page, path: str) -> list[str]:
     err = page.query_selector("#__bundler_err")
     if err and err.is_visible():
         errors.append(f"bundler_err: {err.inner_text()[:500]}")
-    # Production uses min-width ~1100 on screen root
     root = page.locator("[data-screen-label]").first
     if root.count():
         w = root.evaluate("el => getComputedStyle(el).minWidth")
-        if w in ("0px", "auto", ""):
-            errors.append(f"minWidth suspicious: {w}")
+        sw = page.evaluate("() => document.documentElement.scrollWidth")
+        cw = page.evaluate("() => document.documentElement.clientWidth")
+        if viewport_width >= 1100:
+            if w not in ("1100px",):
+                errors.append(f"desktop minWidth expected 1100px, got {w}")
+        else:
+            if w not in ("0px",):
+                errors.append(f"mobile minWidth expected 0px, got {w}")
+            if sw > cw + 2:
+                errors.append(f"horizontal overflow scrollWidth={sw} clientWidth={cw}")
     thumb = page.query_selector("#__bundler_thumbnail")
     if thumb:
         vis = thumb.evaluate("el => getComputedStyle(el).display")
@@ -72,7 +79,7 @@ def main() -> int:
             ctx = browser.new_context(viewport={"width": vp, "height": 900})
             page = ctx.new_page()
             for path in PAGES:
-                errs = check(page, path)
+                errs = check(page, path, vp)
                 tag = f"{path} @{vp}"
                 if errs:
                     failed += 1

@@ -34,7 +34,8 @@ def seo_inner_block(page: str, lang: str) -> str:
     else:
         og = f"{bs.SITE_URL}/assets/images/og-default.webp"
     og_locale = "fr_FR" if lang == "fr" else "en_US"
-    return f"""  <meta name="viewport" content="width=device-width, initial-scale=1">
+    return f"""  {bs.mobile_responsive_style_tag()}
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{meta["title"]}</title>
   <meta name="description" content="{meta["description"]}">
   <link rel="canonical" href="{canonical}">
