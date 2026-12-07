@@ -106,11 +106,11 @@ PAGE_META: dict[str, dict[str, str]] = {
     "fleur.html": {
         "fr": {
             "title": "FLEUR | Solo de Ouili Nana | Compagnie THT",
-            "description": "FLEUR, solo hip-hop de Ouili Nana. 50 minutes, compagnie THT.",
+            "description": "FLEUR, solo hip-hop de Ouili Nana. 55 minutes, compagnie THT.",
         },
         "en": {
             "title": "FLEUR | Solo by Ouili Nana | THT Company",
-            "description": "FLEUR, a hip-hop solo by Ouili Nana. 50 minutes, THT Company.",
+            "description": "FLEUR, a hip-hop solo by Ouili Nana. 55 minutes, THT Company.",
         },
     },
     "windows.html": {
@@ -216,7 +216,7 @@ def ld_json_graph(page: str, lang: str) -> list[dict]:
                 "name": "FLEUR",
                 "url": canonical,
                 "description": PAGE_META[page][lang]["description"],
-                "duration": "PT50M",
+                "duration": "PT55M",
                 "creator": {"@type": "Person", "name": "Ouili Nana"},
                 "performer": {"@type": "Person", "name": "Ouili Nana"},
                 "organizer": {"@id": org_id},
@@ -894,6 +894,7 @@ def set_default_locale(template: str, lang: str) -> str:
 def fix_homepage_duration(template: str) -> str:
     template = template.replace("duo · 25 min", "duo · 50 min")
     template = re.sub(r"\b25 min · Nana", "50 min · Nana", template)
+    template = template.replace("solo · 50 min · Ouili Nana", "solo · 55 min · Ouili Nana")
     return template
 
 
@@ -1316,7 +1317,7 @@ Site: {SITE_URL}
 
 ## Créations
 
-- [FLEUR]({SITE_URL}/fleur): solo hip-hop de Ouili Nana, 50 minutes.
+- [FLEUR]({SITE_URL}/fleur): solo hip-hop de Ouili Nana, 55 minutes.
 - [Cherche en Corps]({SITE_URL}/cherche-en-corps): duo de Ouili Nana et Raphaël Saint-Laurent, 50 minutes. Teaser: {CHERCHE_TEASER_URL}
 - [WINDOWS]({SITE_URL}/windows): création 2025, chorégraphie Ouili Nana, trio hip-hop.
 
@@ -1344,7 +1345,7 @@ Website: {SITE_URL}
 
 ## Works
 
-- [FLEUR]({SITE_URL}/en/fleur): hip-hop solo by Ouili Nana, 50 minutes.
+- [FLEUR]({SITE_URL}/en/fleur): hip-hop solo by Ouili Nana, 55 minutes.
 - [Cherche en Corps]({SITE_URL}/en/cherche-en-corps): duo by Ouili Nana and Raphaël Saint-Laurent, 50 minutes. Teaser: {CHERCHE_TEASER_URL}
 - [WINDOWS]({SITE_URL}/en/windows): 2025 creation choreographed by Ouili Nana, hip-hop trio.
 
