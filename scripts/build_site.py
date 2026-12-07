@@ -764,46 +764,74 @@ def fix_cherche_title_logo(template: str) -> str:
     )
 
 
-def fix_cherche_videos(html: str, lang: str) -> str:
-    if lang == "fr":
-        block = (
-            '<div style="font:400 40px \'Bebas Neue\',sans-serif;letter-spacing:.04em">Vidéos</div>'
-            '<div style="display:flex;flex-direction:column;gap:20px">'
-            '<div><div style="font:400 11px \'IBM Plex Mono\',monospace;color:#5ec9ff;margin-bottom:8px;letter-spacing:.08em">TEASER</div>'
-            '<div style="aspect-ratio:16/9;background:#000;border:1px solid rgba(233,236,242,.12)">'
-            '<iframe src="https://www.youtube.com/embed/TjewwAOC488" title="Cherche en Corps — teaser" style="width:100%;height:100%;border:0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>'
-            '<p style="margin:10px 0 0;font:400 12px/1.6 \'IBM Plex Mono\',monospace;color:rgba(233,236,242,.65)">'
-            '<a href="/contact" style="color:#5ec9ff;text-decoration:none">Contactez-nous pour obtenir la captation complète.</a></p></div>'
-            '<div><div style="font:400 11px \'IBM Plex Mono\',monospace;color:rgba(233,236,242,.55);margin-bottom:8px;letter-spacing:.08em">RÉFÉRENCE · SAN FRANCISCO</div>'
-            '<div style="aspect-ratio:16/9;background:#000;border:1px solid rgba(233,236,242,.12)">'
-            '<iframe src="https://www.youtube.com/embed/K9OICzieSfc" title="Cherche en Corps à San Francisco" style="width:100%;height:100%;border:0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div></div>'
-            "</div>"
-            '<div style="display:flex;gap:20px;font:400 11px \'IBM Plex Mono\',monospace;margin-top:8px">'
-            '<a href="https://www.youtube.com/@THTCompagnie" style="color:rgba(233,236,242,.7);text-decoration:none">▶ plus de vidéos sur la chaîne ↗</a></div>'
-        )
-    else:
-        block = (
-            '<div style="font:400 40px \'Bebas Neue\',sans-serif;letter-spacing:.04em">Videos</div>'
-            '<div style="display:flex;flex-direction:column;gap:20px">'
-            '<div><div style="font:400 11px \'IBM Plex Mono\',monospace;color:#5ec9ff;margin-bottom:8px;letter-spacing:.08em">TEASER</div>'
-            '<div style="aspect-ratio:16/9;background:#000;border:1px solid rgba(233,236,242,.12)">'
-            '<iframe src="https://www.youtube.com/embed/TjewwAOC488" title="Cherche en Corps — teaser" style="width:100%;height:100%;border:0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>'
-            '<p style="margin:10px 0 0;font:400 12px/1.6 \'IBM Plex Mono\',monospace;color:rgba(233,236,242,.65)">'
-            '<a href="/en/contact" style="color:#5ec9ff;text-decoration:none">Contact us to receive the full recording.</a></p></div>'
-            '<div><div style="font:400 11px \'IBM Plex Mono\',monospace;color:rgba(233,236,242,.55);margin-bottom:8px;letter-spacing:.08em">REFERENCE · SAN FRANCISCO</div>'
-            '<div style="aspect-ratio:16/9;background:#000;border:1px solid rgba(233,236,242,.12)">'
-            '<iframe src="https://www.youtube.com/embed/K9OICzieSfc" title="Cherche en Corps in San Francisco" style="width:100%;height:100%;border:0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div></div>'
-            "</div>"
-            '<div style="display:flex;gap:20px;font:400 11px \'IBM Plex Mono\',monospace;margin-top:8px">'
-            '<a href="https://www.youtube.com/@THTCompagnie" style="color:rgba(233,236,242,.7);text-decoration:none">▶ more on our YouTube channel ↗</a></div>'
-        )
+CHERCHE_VIDEO_COPY: dict[str, dict[str, str]] = {
+    "fr": {
+        "title": "Vidéos",
+        "contact_href": "/contact",
+        "contact_link": "Contactez-nous",
+        "contact_rest": " pour consulter la captation entière.",
+        "channel": "▶ plus de vidéos sur la chaîne ↗",
+    },
+    "en": {
+        "title": "Videos",
+        "contact_href": "/en/contact",
+        "contact_link": "Contact us",
+        "contact_rest": " to view the full recording.",
+        "channel": "▶ more on our YouTube channel ↗",
+    },
+    "no": {
+        "title": "Videoer",
+        "contact_href": "/no/contact",
+        "contact_link": "Kontakt oss",
+        "contact_rest": " for å se hele opptaket.",
+        "channel": "▶ mer på YouTube-kanalen vår ↗",
+    },
+}
 
+_BODY_P = (
+    "margin:10px 0 0;font:400 12px/1.6 'IBM Plex Mono',monospace;color:rgba(233,236,242,.65)"
+)
+
+
+def _cherche_videos_block(lang: str) -> str:
+    copy = CHERCHE_VIDEO_COPY.get(lang, CHERCHE_VIDEO_COPY["en"])
+    return (
+        f'<div style="font:400 40px \'Bebas Neue\',sans-serif;letter-spacing:.04em">{copy["title"]}</div>'
+        '<div style="display:flex;flex-direction:column;gap:20px">'
+        '<div><div style="font:400 11px \'IBM Plex Mono\',monospace;color:#5ec9ff;margin-bottom:8px;letter-spacing:.08em">TEASER</div>'
+        '<div style="aspect-ratio:16/9;background:#000;border:1px solid rgba(233,236,242,.12)">'
+        f'<iframe src="{CHERCHE_TEASER_EMBED}" title="Cherche en Corps — teaser" '
+        'style="width:100%;height:100%;border:0" '
+        'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" '
+        'allowfullscreen></iframe></div>'
+        f'<p style="{_BODY_P}">'
+        f'<a href="{copy["contact_href"]}" style="color:#5ec9ff;text-decoration:none">{copy["contact_link"]}</a>'
+        f'{copy["contact_rest"]}</p></div>'
+        "</div>"
+        '<div style="display:flex;gap:20px;font:400 11px \'IBM Plex Mono\',monospace;margin-top:8px">'
+        f'<a href="https://www.youtube.com/@THTCompagnie" style="color:rgba(233,236,242,.7);text-decoration:none">{copy["channel"]}</a></div>'
+    )
+
+
+def fix_cherche_videos(html: str, lang: str) -> str:
+    block = _cherche_videos_block(lang)
     pattern = re.compile(
-        r'<div style="font:400 40px \'Bebas Neue\',sans-serif;letter-spacing:.04em">Vid[ée]os</div>.*?'
-        r'<div style="display:flex;gap:20px;font:400 11px \'IBM Plex Mono\',monospace">.*?</div>',
+        r'<div style="font:400 40px \'Bebas Neue\',sans-serif;letter-spacing:.04em">(?:Vid[ée]os|Videos|Videoer)</div>.*?'
+        r'<div style="display:flex;gap:20px;font:400 11px \'IBM Plex Mono\',monospace(?:;margin-top:8px)?">.*?</div>',
         re.DOTALL,
     )
-    return pattern.sub(block, html, count=1)
+    if pattern.search(html):
+        return pattern.sub(block, html, count=1)
+    # Fallback: strip any secondary reference embed if the section shape differs.
+    html = re.sub(
+        r'<div><div style="font:400 11px \'IBM Plex Mono\',monospace;color:rgba\(233,236,242,.55\);margin-bottom:8px;letter-spacing:.08em">'
+        r"(?:RÉFÉRENCE · SAN FRANCISCO|REFERENCE · SAN FRANCISCO).*?</div></div>",
+        "",
+        html,
+        flags=re.DOTALL,
+    )
+    html = html.replace("https://www.youtube.com/embed/K9OICzieSfc", "")
+    return html
 
 
 def fix_dossier_links(html: str, page: str) -> str:
@@ -1273,6 +1301,7 @@ def apply_cherche_en_copy(template: str, lang: str) -> str:
 
 def apply_site_no_copy(template: str, page: str) -> str:
     template = apply_pairs(template, SITE_EN_NO)
+    template = template.replace("meta navn=", "meta name=")
     if page == "index.html":
         template = template.replace(HOMEPAGE_AGENDA_ROW_EN, HOMEPAGE_AGENDA_ROW_NO)
     return template
@@ -1546,7 +1575,7 @@ def patch_template(template: str, page: str, lang: str) -> str:
     template = fix_pronouns(template)
     if page == "cherche-en-corps.html":
         template = fix_cherche_title_logo(template)
-        template = fix_cherche_videos(template, "fr")
+        template = fix_cherche_videos(template, lang)
         template = template.replace("LgsgqCNG7_U", "")
         template = fix_dossier_links(template, page)
         template = apply_cherche_en_copy(template, lang)

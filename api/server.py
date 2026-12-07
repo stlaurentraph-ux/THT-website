@@ -57,6 +57,12 @@ def _redirect_for(lang: str, ok: bool) -> str:
 class Handler(BaseHTTPRequestHandler):
     server_version = "THTSubscribe/1.0"
 
+    def end_headers(self) -> None:
+        if not self.headers.get("X-Content-Type-Options"):
+            self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+        super().end_headers()
+
     def log_message(self, fmt: str, *args: object) -> None:
         sys.stderr.write("%s - %s\n" % (self.address_string(), fmt % args))
 
