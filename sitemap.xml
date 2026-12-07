@@ -5,71 +5,125 @@
     <lastmod>2026-12-07</lastmod>
     <xhtml:link rel="alternate" hreflang="fr" href="https://trois-heures-trente.com/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://trois-heures-trente.com/en/" />
+    <xhtml:link rel="alternate" hreflang="nb" href="https://trois-heures-trente.com/no/" />
   </url>
   <url>
     <loc>https://trois-heures-trente.com/en/</loc>
     <lastmod>2026-12-07</lastmod>
     <xhtml:link rel="alternate" hreflang="fr" href="https://trois-heures-trente.com/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://trois-heures-trente.com/en/" />
+    <xhtml:link rel="alternate" hreflang="nb" href="https://trois-heures-trente.com/no/" />
+  </url>
+  <url>
+    <loc>https://trois-heures-trente.com/no/</loc>
+    <lastmod>2026-12-07</lastmod>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://trois-heures-trente.com/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://trois-heures-trente.com/en/" />
+    <xhtml:link rel="alternate" hreflang="nb" href="https://trois-heures-trente.com/no/" />
   </url>
   <url>
     <loc>https://trois-heures-trente.com/cherche-en-corps</loc>
     <lastmod>2026-12-07</lastmod>
     <xhtml:link rel="alternate" hreflang="fr" href="https://trois-heures-trente.com/cherche-en-corps" />
     <xhtml:link rel="alternate" hreflang="en" href="https://trois-heures-trente.com/en/cherche-en-corps" />
+    <xhtml:link rel="alternate" hreflang="nb" href="https://trois-heures-trente.com/no/cherche-en-corps" />
   </url>
   <url>
     <loc>https://trois-heures-trente.com/en/cherche-en-corps</loc>
     <lastmod>2026-12-07</lastmod>
     <xhtml:link rel="alternate" hreflang="fr" href="https://trois-heures-trente.com/cherche-en-corps" />
     <xhtml:link rel="alternate" hreflang="en" href="https://trois-heures-trente.com/en/cherche-en-corps" />
+    <xhtml:link rel="alternate" hreflang="nb" href="https://trois-heures-trente.com/no/cherche-en-corps" />
+  </url>
+  <url>
+    <loc>https://trois-heures-trente.com/no/cherche-en-corps</loc>
+    <lastmod>2026-12-07</lastmod>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://trois-heures-trente.com/cherche-en-corps" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://trois-heures-trente.com/en/cherche-en-corps" />
+    <xhtml:link rel="alternate" hreflang="nb" href="https://trois-heures-trente.com/no/cherche-en-corps" />
   </url>
   <url>
     <loc>https://trois-heures-trente.com/fleur</loc>
     <lastmod>2026-12-07</lastmod>
     <xhtml:link rel="alternate" hreflang="fr" href="https://trois-heures-trente.com/fleur" />
     <xhtml:link rel="alternate" hreflang="en" href="https://trois-heures-trente.com/en/fleur" />
+    <xhtml:link rel="alternate" hreflang="nb" href="https://trois-heures-trente.com/no/fleur" />
   </url>
   <url>
     <loc>https://trois-heures-trente.com/en/fleur</loc>
     <lastmod>2026-12-07</lastmod>
     <xhtml:link rel="alternate" hreflang="fr" href="https://trois-heures-trente.com/fleur" />
     <xhtml:link rel="alternate" hreflang="en" href="https://trois-heures-trente.com/en/fleur" />
+    <xhtml:link rel="alternate" hreflang="nb" href="https://trois-heures-trente.com/no/fleur" />
+  </url>
+  <url>
+    <loc>https://trois-heures-trente.com/no/fleur</loc>
+    <lastmod>2026-12-07</lastmod>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://trois-heures-trente.com/fleur" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://trois-heures-trente.com/en/fleur" />
+    <xhtml:link rel="alternate" hreflang="nb" href="https://trois-heures-trente.com/no/fleur" />
   </url>
   <url>
     <loc>https://trois-heures-trente.com/windows</loc>
     <lastmod>2026-12-07</lastmod>
     <xhtml:link rel="alternate" hreflang="fr" href="https://trois-heures-trente.com/windows" />
     <xhtml:link rel="alternate" hreflang="en" href="https://trois-heures-trente.com/en/windows" />
+    <xhtml:link rel="alternate" hreflang="nb" href="https://trois-heures-trente.com/no/windows" />
   </url>
   <url>
     <loc>https://trois-heures-trente.com/en/windows</loc>
     <lastmod>2026-12-07</lastmod>
     <xhtml:link rel="alternate" hreflang="fr" href="https://trois-heures-trente.com/windows" />
     <xhtml:link rel="alternate" hreflang="en" href="https://trois-heures-trente.com/en/windows" />
+    <xhtml:link rel="alternate" hreflang="nb" href="https://trois-heures-trente.com/no/windows" />
+  </url>
+  <url>
+    <loc>https://trois-heures-trente.com/no/windows</loc>
+    <lastmod>2026-12-07</lastmod>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://trois-heures-trente.com/windows" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://trois-heures-trente.com/en/windows" />
+    <xhtml:link rel="alternate" hreflang="nb" href="https://trois-heures-trente.com/no/windows" />
   </url>
   <url>
     <loc>https://trois-heures-trente.com/ateliers</loc>
     <lastmod>2026-12-07</lastmod>
     <xhtml:link rel="alternate" hreflang="fr" href="https://trois-heures-trente.com/ateliers" />
     <xhtml:link rel="alternate" hreflang="en" href="https://trois-heures-trente.com/en/ateliers" />
+    <xhtml:link rel="alternate" hreflang="nb" href="https://trois-heures-trente.com/no/ateliers" />
   </url>
   <url>
     <loc>https://trois-heures-trente.com/en/ateliers</loc>
     <lastmod>2026-12-07</lastmod>
     <xhtml:link rel="alternate" hreflang="fr" href="https://trois-heures-trente.com/ateliers" />
     <xhtml:link rel="alternate" hreflang="en" href="https://trois-heures-trente.com/en/ateliers" />
+    <xhtml:link rel="alternate" hreflang="nb" href="https://trois-heures-trente.com/no/ateliers" />
+  </url>
+  <url>
+    <loc>https://trois-heures-trente.com/no/ateliers</loc>
+    <lastmod>2026-12-07</lastmod>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://trois-heures-trente.com/ateliers" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://trois-heures-trente.com/en/ateliers" />
+    <xhtml:link rel="alternate" hreflang="nb" href="https://trois-heures-trente.com/no/ateliers" />
   </url>
   <url>
     <loc>https://trois-heures-trente.com/contact</loc>
     <lastmod>2026-12-07</lastmod>
     <xhtml:link rel="alternate" hreflang="fr" href="https://trois-heures-trente.com/contact" />
     <xhtml:link rel="alternate" hreflang="en" href="https://trois-heures-trente.com/en/contact" />
+    <xhtml:link rel="alternate" hreflang="nb" href="https://trois-heures-trente.com/no/contact" />
   </url>
   <url>
     <loc>https://trois-heures-trente.com/en/contact</loc>
     <lastmod>2026-12-07</lastmod>
     <xhtml:link rel="alternate" hreflang="fr" href="https://trois-heures-trente.com/contact" />
     <xhtml:link rel="alternate" hreflang="en" href="https://trois-heures-trente.com/en/contact" />
+    <xhtml:link rel="alternate" hreflang="nb" href="https://trois-heures-trente.com/no/contact" />
+  </url>
+  <url>
+    <loc>https://trois-heures-trente.com/no/contact</loc>
+    <lastmod>2026-12-07</lastmod>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://trois-heures-trente.com/contact" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://trois-heures-trente.com/en/contact" />
+    <xhtml:link rel="alternate" hreflang="nb" href="https://trois-heures-trente.com/no/contact" />
   </url>
 </urlset>

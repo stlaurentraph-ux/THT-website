@@ -11,6 +11,11 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS = Path(__file__).resolve().parent
+if str(SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS))
+from i18n_copy import CHERCHE_EN_NO, CHERCHE_FR_EN, SITE_EN_NO, apply_pairs  # noqa: E402
+
 LEGACY = ROOT / "legacy" / "bundles"
 OUT = ROOT
 ASSETS = ROOT / "assets"
@@ -30,7 +35,7 @@ CHERCHE_TEASER_URL = "https://www.youtube.com/watch?v=TjewwAOC488"
 CHERCHE_TEASER_EMBED = "https://www.youtube.com/embed/TjewwAOC488"
 CHERCHE_OG = f"{SITE_URL}/assets/images/cherche-en-corps-duo-1ac37367.webp"
 LOCALE_PROPS_SCHEMA = (
-    '{"defaultLang":{"editor":"enum","options":["fr","en"],"default":"fr",'
+    '{"defaultLang":{"editor":"enum","options":["fr","en","no"],"default":"fr",'
     '"tsType":"string","section":"Langue"}}'
 )
 ROOT_LOCALE_STATE_OLD = (
@@ -40,13 +45,67 @@ ROOT_LOCALE_STATE_OLD = (
 ROOT_LOCALE_STATE_NEW = """state = { lang: (() => {
     try {
       const stored = localStorage.getItem('tht-lang');
-      if (stored === 'en' || stored === 'fr') return stored;
+      if (stored === 'en' || stored === 'fr' || stored === 'no') return stored;
     } catch (e) {}
-    if (typeof location !== 'undefined' && location.pathname.startsWith('/en')) return 'en';
+    if (typeof location !== 'undefined') {
+      const p = location.pathname;
+      if (p.startsWith('/en')) return 'en';
+      if (p.startsWith('/no')) return 'no';
+    }
     const prop = this.props.defaultLang;
-    if (prop === 'en' || prop === 'fr') return prop;
+    if (prop === 'en' || prop === 'fr' || prop === 'no') return prop;
     return 'fr';
   })() };"""
+
+ROOT_LOCALE_COMPONENT = """
+class Component extends DCLogic {
+  state = { lang: (() => {
+    try {
+      const stored = localStorage.getItem('tht-lang');
+      if (stored === 'en' || stored === 'fr' || stored === 'no') return stored;
+    } catch (e) {}
+    if (typeof location !== 'undefined') {
+      const p = location.pathname;
+      if (p.startsWith('/en')) return 'en';
+      if (p.startsWith('/no')) return 'no';
+    }
+    const prop = this.props.defaultLang;
+    if (prop === 'en' || prop === 'fr' || prop === 'no') return prop;
+    return 'fr';
+  })() };
+  localePath(l) {
+    const raw = (typeof location !== 'undefined' ? location.pathname : '/') || '/';
+    const path = raw.replace(/\\/$/, '') || '/';
+    let slug = '';
+    if (path === '/' || path === '/en' || path === '/no') slug = '';
+    else if (path.startsWith('/en/')) slug = path.slice(4);
+    else if (path.startsWith('/no/')) slug = path.slice(4);
+    else slug = path.startsWith('/') ? path.slice(1) : path;
+    if (l === 'fr') return slug ? '/' + slug : '/';
+    if (l === 'en') return slug ? '/en/' + slug : '/en/';
+    return slug ? '/no/' + slug : '/no/';
+  }
+  renderVals() {
+    const go = (l) => {
+      try { localStorage.setItem('tht-lang', l); } catch (e) {}
+      const next = this.localePath(l);
+      const cur = (typeof location !== 'undefined' ? location.pathname : '/');
+      if (next !== cur && typeof location !== 'undefined') location.assign(next);
+      else this.setState({ lang: l });
+    };
+    const lang = this.state.lang;
+    return {
+      isFr: lang === 'fr', isEn: lang === 'en', isNo: lang === 'no',
+      setFr: () => go('fr'), setEn: () => go('en'), setNo: () => go('no'),
+    };
+  }
+}
+""".strip()
+
+ROOT_LOCALE_COMPONENT_RE = re.compile(
+    r"class Component extends DCLogic \{\s*state = \{ lang:.*?setEn: \(\) => set\('en'\) \};\s*\}\s*\}",
+    re.DOTALL,
+)
 
 PAGES = [
     "index.html",
@@ -142,19 +201,93 @@ PAGE_META: dict[str, dict[str, str]] = {
             "title": "Contact | THT Company",
             "description": f"Booking and contact: {CONTACT_EMAIL}. THT Company, France.",
         },
+        "no": {
+            "title": "Kontakt | THT company",
+            "description": f"Booking og kontakt: {CONTACT_EMAIL}. THT company, Frankrike.",
+        },
     },
 }
+
+for _page_key, _langs in list(PAGE_META.items()):
+    if "no" in _langs:
+        continue
+    fr_meta = _langs["fr"]
+    en_meta = _langs["en"]
+    if _page_key == "index.html":
+        _langs["no"] = {
+            "title": "THT company | Hip-hop og samtidsdans",
+            "description": "THT company (Trois Heures Trente): FLEUR, Cherche en Corps, WINDOWS. Hip-hop møter samtidsdans, basert i Frankrike og Norge.",
+        }
+    elif _page_key == "cherche-en-corps.html":
+        _langs["no"] = {
+            "title": "Cherche en Corps | THT company",
+            "description": "Cherche en Corps, en duo av Ouili Nana og Raphaël Saint-Laurent. Teaser, full opptakelse og turné. THT company.",
+        }
+    elif _page_key == "fleur.html":
+        _langs["no"] = {
+            "title": "FLEUR | Solo av Ouili Nana | THT company",
+            "description": "FLEUR, en hip-hop-solo av Ouili Nana. 55 minutter, THT company.",
+        }
+    elif _page_key == "windows.html":
+        _langs["no"] = {
+            "title": "WINDOWS | THT company",
+            "description": "WINDOWS, verk fra 2025 koreografert av Ouili Nana. Hip-hop-trio i lys og skygge.",
+        }
+    elif _page_key == "ateliers.html":
+        _langs["no"] = {
+            "title": "Verksteder | THT company",
+            "description": "Verksteder i hip-hop, freestyle og skapelse med THT company.",
+        }
+    else:
+        _langs["no"] = dict(en_meta)
 
 
 def fix_contact_email(text: str) -> str:
     return text.replace(LEGACY_CONTACT_EMAIL, CONTACT_EMAIL)
 
 
+def lang_path_prefix(lang: str) -> str:
+    if lang == "en":
+        return "/en"
+    if lang == "no":
+        return "/no"
+    return ""
+
+
 def page_path(page: str, lang: str) -> str:
     slug = page.replace(".html", "")
-    if slug == "index":
-        return "/" if lang == "fr" else "/en/"
-    return f"/{slug}" if lang == "fr" else f"/en/{slug}"
+    if lang == "fr":
+        return "/" if slug == "index" else f"/{slug}"
+    prefix = lang_path_prefix(lang)
+    return f"{prefix}/" if slug == "index" else f"{prefix}/{slug}"
+
+
+def hreflang_alternates(page: str) -> dict[str, str]:
+    slug = page.replace(".html", "")
+    fr = SITE_URL + ("/" if slug == "index" else f"/{slug}")
+    en = SITE_URL + ("/en/" if slug == "index" else f"/en/{slug}")
+    nb = SITE_URL + ("/no/" if slug == "index" else f"/no/{slug}")
+    return {"fr": fr, "en": en, "nb": nb}
+
+
+def html_lang_attr(lang: str) -> str:
+    if lang == "no":
+        return "nb"
+    return lang
+
+
+def og_site_name(lang: str) -> str:
+    if lang == "fr":
+        return "Compagnie THT"
+    return "THT company"
+
+
+def og_locale_tag(lang: str) -> str:
+    if lang == "fr":
+        return "fr_FR"
+    if lang == "no":
+        return "nb_NO"
+    return "en_US"
 
 
 def ld_json_script_tag(page: str, lang: str) -> str:
@@ -168,17 +301,24 @@ def ld_json_graph(page: str, lang: str) -> list[dict]:
     path = page_path(page, lang)
     canonical = SITE_URL + path
     org_id = f"{SITE_URL}/#organization"
-    home_label = "Accueil" if lang == "fr" else "Home"
-    home_url = SITE_URL + ("/" if lang == "fr" else "/en/")
+    home_labels = {"fr": "Accueil", "en": "Home", "no": "Hjem"}
+    home_label = home_labels[lang]
+    home_url = SITE_URL + page_path("index.html", lang)
 
-    alt_names: list[str] = ["Trois Heures Trente", "THT Company"]
-    if lang == "en":
+    if lang == "fr":
+        org_name = "Compagnie THT (Trois Heures Trente)"
+        alt_names = ["Trois Heures Trente", "THT Company"]
+    elif lang == "no":
+        org_name = "THT company (Trois Heures Trente)"
+        alt_names = ["THT company", "Trois Heures Trente"]
+    else:
+        org_name = "THT Company (Trois Heures Trente)"
         alt_names = ["THT Company", "Trois Heures Trente"]
 
     org: dict = {
         "@type": ["DanceGroup", "PerformingGroup", "Organization"],
         "@id": org_id,
-        "name": "Compagnie THT (Trois Heures Trente)",
+        "name": org_name,
         "alternateName": alt_names,
         "url": SITE_URL,
         "logo": ORG_LOGO,
@@ -498,6 +638,17 @@ def newsletter_block(lang: str) -> str:
         )
         btn, loading = "S'inscrire", "Envoi…"
         ok, err = "Merci, vous êtes inscrit·e.", "Impossible de finaliser l'inscription. Réessayez ou écrivez-nous."
+        hp_label = "Ne rien saisir"
+    elif lang == "no":
+        title, sub = "Hold deg oppdatert", "Turnédatoer, nytt verk, noen få e-poster per sesong."
+        l_name, l_email, l_city, l_org = "Navn", "E-postadresse", "By (valgfritt)", "Organisasjon (valgfritt)"
+        consent = (
+            "Jeg samtykker i at opplysningene mine (navn, e-post, by, organisasjon) kan lagres "
+            f"for å sende meg nyheter fra THT company. Jeg kan når som helst trekke samtykket tilbake på {CONTACT_EMAIL} (GDPR)."
+        )
+        btn, loading = "Meld meg på", "Sender …"
+        ok, err = "Takk, du er påmeldt.", "Vi kunne ikke fullføre påmeldingen. Prøv igjen eller send oss e-post."
+        hp_label = "La stå tom"
     else:
         title, sub = "Stay in the loop", "Tour dates, new work, a few emails per season."
         l_name, l_email, l_city, l_org = "Name", "Email address", "City (optional)", "Organisation (optional)"
@@ -507,6 +658,7 @@ def newsletter_block(lang: str) -> str:
         )
         btn, loading = "Subscribe", "Sending…"
         ok, err = "Thank you, you are subscribed.", "We could not complete signup. Please try again or email us."
+        hp_label = "Leave blank"
     field = (
         "width:100%;background:transparent;border:1px solid rgba(233,236,242,.35);"
         "color:#e9ecf2;padding:12px 14px;font:400 12px 'IBM Plex Mono',monospace;outline:none"
@@ -522,7 +674,7 @@ def newsletter_block(lang: str) -> str:
         f'data-msg-success="{ok}" data-msg-error="{err}" style="display:flex;flex-direction:column;gap:14px;margin:0">'
         f'<input type="hidden" name="lang" value="{lang}">'
         f'<div style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden" aria-hidden="true">'
-        f'<label for="nl-hp-{lang}">{"Ne rien saisir" if lang == "fr" else "Leave blank"}</label>'
+        f'<label for="nl-hp-{lang}">{hp_label}</label>'
         f'<input id="nl-hp-{lang}" name="company_website" type="text" tabindex="-1" autocomplete="off"></div>'
         f'<div><label for="nl-name-{lang}" style="display:block;font:400 10px \'IBM Plex Mono\',monospace;color:#5ec9ff;margin-bottom:6px;letter-spacing:.08em">{l_name} *</label>'
         f'<input id="nl-name-{lang}" name="name" type="text" required autocomplete="name" style="{field}"></div>'
@@ -747,14 +899,9 @@ def fix_pronouns(html: str) -> str:
 
 def head_block(page: str, lang: str, styles: str) -> str:
     meta = PAGE_META[page][lang]
-    slug = page.replace(".html", "")
-    if slug == "index":
-        path = "/" if lang == "fr" else "/en/"
-    else:
-        path = f"/{slug}" if lang == "fr" else f"/en/{slug}"
+    path = page_path(page, lang)
     canonical = SITE_URL + path
-    alt_fr = SITE_URL + (f"/{slug}" if slug != "index" else "/")
-    alt_en = SITE_URL + (f"/en/{slug}" if slug != "index" else "/en/")
+    alts = hreflang_alternates(page)
     if page == "fleur.html":
         og_image = FLEUR_OG
     elif page == "windows.html":
@@ -763,26 +910,25 @@ def head_block(page: str, lang: str, styles: str) -> str:
         og_image = CHERCHE_OG
     else:
         og_image = f"{SITE_URL}/assets/images/og-default.webp"
-    og_locale = "fr_FR" if lang == "fr" else "en_US"
-    lang_attr = "fr" if lang == "fr" else "en"
     return f"""<!DOCTYPE html>
-<html lang="{lang_attr}">
+<html lang="{html_lang_attr(lang)}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{meta["title"]}</title>
   <meta name="description" content="{meta["description"]}">
   <link rel="canonical" href="{canonical}">
-  <link rel="alternate" hreflang="fr" href="{alt_fr}">
-  <link rel="alternate" hreflang="en" href="{alt_en}">
-  <link rel="alternate" hreflang="x-default" href="{alt_fr}">
+  <link rel="alternate" hreflang="fr" href="{alts["fr"]}">
+  <link rel="alternate" hreflang="en" href="{alts["en"]}">
+  <link rel="alternate" hreflang="nb" href="{alts["nb"]}">
+  <link rel="alternate" hreflang="x-default" href="{alts["fr"]}">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Compagnie THT">
+  <meta property="og:site_name" content="{og_site_name(lang)}">
   <meta property="og:title" content="{meta["title"]}">
   <meta property="og:description" content="{meta["description"]}">
   <meta property="og:url" content="{canonical}">
   <meta property="og:image" content="{og_image}">
-  <meta property="og:locale" content="{og_locale}">
+  <meta property="og:locale" content="{og_locale_tag(lang)}">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="{meta["title"]}">
   <meta name="twitter:description" content="{meta["description"]}">
@@ -870,7 +1016,7 @@ def set_bundle_template(html: str, template: str) -> str:
 
 def set_default_locale(template: str, lang: str) -> str:
     template = template.replace(LOCALE_PROPS_SCHEMA, json.dumps({"defaultLang": lang}))
-    if lang == "en":
+    if lang in ("en", "no"):
         falsy = "f" + "a" + "l" + "s" + "e"
         truthy = "t" + "r" + "u" + "e"
         template = re.sub(
@@ -903,6 +1049,56 @@ def fix_nav_lang_contrast(template: str) -> str:
         '<span sc-camel-on-click="{{ setFr }}" style="cursor:pointer">fr</span>',
         f'<span sc-camel-on-click="{{{{ setFr }}}}" style="cursor:pointer;color:{NAV_LANG_INACTIVE_COLOR}">fr</span>',
     )
+    return template
+
+
+NAV_FR_ACTIVE_RE = re.compile(
+    r'\[<span style="color:(#[0-9a-fA-F]+)">fr</span>/<span sc-camel-on-click="\{\{ setEn \}\}" '
+    rf'style="cursor:pointer;color:{re.escape(NAV_LANG_INACTIVE_COLOR)}">en</span>\]'
+)
+NAV_EN_ACTIVE_RE = re.compile(
+    r'\[<span sc-camel-on-click="\{\{ setFr \}\}" style="cursor:pointer;color:'
+    rf'{re.escape(NAV_LANG_INACTIVE_COLOR)}">fr</span>/<span style="color:(#[0-9a-fA-F]+)">en</span>\]'
+)
+
+
+def _trilingual_nav_markup(accent: str, active: str) -> str:
+    inactive = NAV_LANG_INACTIVE_COLOR
+    fr = (
+        f'<span style="color:{accent}">fr</span>'
+        if active == "fr"
+        else f'<span sc-camel-on-click="{{{{ setFr }}}}" style="cursor:pointer;color:{inactive}">fr</span>'
+    )
+    en = (
+        f'<span style="color:{accent}">en</span>'
+        if active == "en"
+        else f'<span sc-camel-on-click="{{{{ setEn }}}}" style="cursor:pointer;color:{inactive}">en</span>'
+    )
+    no = (
+        f'<span style="color:{accent}">no</span>'
+        if active == "no"
+        else f'<span sc-camel-on-click="{{{{ setNo }}}}" style="cursor:pointer;color:{inactive}">no</span>'
+    )
+    return f"[{fr}/{en}/{no}]"
+
+
+def fix_trilingual_nav(template: str, active_lang: str) -> str:
+    def sub_fr_active(m: re.Match[str]) -> str:
+        return _trilingual_nav_markup(m.group(1), active_lang)
+
+    def sub_en_active(m: re.Match[str]) -> str:
+        return _trilingual_nav_markup(m.group(1), active_lang)
+
+    template, _ = NAV_FR_ACTIVE_RE.subn(sub_fr_active, template)
+    template, _ = NAV_EN_ACTIVE_RE.subn(sub_en_active, template)
+    return template
+
+
+def upgrade_root_locale_component(template: str) -> str:
+    if "setNo:" in template or "setNo :" in template:
+        return template
+    if ROOT_LOCALE_COMPONENT_RE.search(template):
+        return ROOT_LOCALE_COMPONENT_RE.sub(ROOT_LOCALE_COMPONENT, template, count=1)
     return template
 
 
@@ -1004,22 +1200,6 @@ def unwrap_fr_only_gate(template: str) -> str:
     return template.replace("</sc-if>", "", 1)
 
 
-CHERCHE_EN_STRINGS: list[tuple[str, str]] = [
-    ("Cherche en Corps FR", "Cherche en Corps EN"),
-    ("Vidéos", "Videos"),
-    ("TEASER", "TEASER"),
-    ("RÉFÉRENCE · SAN FRANCISCO", "REFERENCE · SAN FRANCISCO"),
-    ("Contactez-nous pour obtenir la captation complète.", "Contact us to receive the full recording."),
-    ("plus de vidéos sur la chaîne ↗", "more on our YouTube channel ↗"),
-    ("durée ·", "duration ·"),
-    ("chorégraphie · interprétation", "choreography · performance"),
-    ("dossier de diffusion ↓", "download dossier ↓"),
-    ("Les interprètes", "The performers"),
-    ("Tarifs", "Performance fees"),
-    ("Réserver Cherche en Corps ?", "Book Cherche en Corps?"),
-]
-
-
 HOMEPAGE_AGENDA_ROW_FR = (
     '<div style="display:flex;gap:20px;padding:14px 0;border-top:1px solid rgba(233,236,242,.12);'
     "border-bottom:1px solid rgba(233,236,242,.12)\">"
@@ -1031,6 +1211,13 @@ HOMEPAGE_AGENDA_ROW_EN = (
     '<div style="display:flex;gap:20px;padding:14px 0;border-top:1px solid rgba(233,236,242,.12);'
     "border-bottom:1px solid rgba(233,236,242,.12)\">"
     '<span style="color:#5ec9ff;width:90px">12 March 2027</span>'
+    '<span style="flex:1;font-weight:500">FLEUR</span>'
+    '<span style="color:rgba(233,236,242,.6)">Centre culturel Le Chaplin, Mantes-la-Jolie</span></div>'
+)
+HOMEPAGE_AGENDA_ROW_NO = (
+    '<div style="display:flex;gap:20px;padding:14px 0;border-top:1px solid rgba(233,236,242,.12);'
+    "border-bottom:1px solid rgba(233,236,242,.12)\">"
+    '<span style="color:#5ec9ff;width:90px">12. mars 2027</span>'
     '<span style="flex:1;font-weight:500">FLEUR</span>'
     '<span style="color:rgba(233,236,242,.6)">Centre culturel Le Chaplin, Mantes-la-Jolie</span></div>'
 )
@@ -1074,11 +1261,20 @@ def fix_homepage_agenda(template: str) -> str:
 
 
 def apply_cherche_en_copy(template: str, lang: str) -> str:
-    if lang != "en":
+    if lang not in ("en", "no"):
         return template
-    for fr, en in CHERCHE_EN_STRINGS:
-        template = template.replace(fr, en)
-    template = template.replace('href="/contact"', 'href="/en/contact"')
+    template = apply_pairs(template, CHERCHE_FR_EN)
+    prefix = lang_path_prefix(lang)
+    template = template.replace('href="/contact"', f'href="{prefix}/contact"')
+    if lang == "no":
+        template = apply_pairs(template, CHERCHE_EN_NO)
+    return template
+
+
+def apply_site_no_copy(template: str, page: str) -> str:
+    template = apply_pairs(template, SITE_EN_NO)
+    if page == "index.html":
+        template = template.replace(HOMEPAGE_AGENDA_ROW_EN, HOMEPAGE_AGENDA_ROW_NO)
     return template
 
 
@@ -1109,28 +1305,22 @@ def fix_contact_field_labels(template: str) -> str:
         )
     return template
 def fix_bundle_nav_links(template: str, lang: str) -> str:
-    if lang == "fr":
-        for name in PAGES:
-            base = name.replace(".html", "")
-            template = template.replace(f'href="{name}"', f'href="/{base}"')
-        return template
+    prefix = lang_path_prefix(lang)
     for name in PAGES:
         base = name.replace(".html", "")
-        en_path = "/en/" if name == "index.html" else f"/en/{base}"
-        template = template.replace(f'href="{name}"', f'href="{en_path}"')
+        if lang == "fr":
+            path = "/" if name == "index.html" else f"/{base}"
+        else:
+            path = f"{prefix}/" if name == "index.html" else f"{prefix}/{base}"
+        template = template.replace(f'href="{name}"', f'href="{path}"')
     return template
 
 
 def inject_document_seo(html: str, page: str, lang: str) -> str:
     meta = PAGE_META[page][lang]
-    slug = page.replace(".html", "")
-    if slug == "index":
-        path = "/" if lang == "fr" else "/en/"
-    else:
-        path = f"/{slug}" if lang == "fr" else f"/en/{slug}"
+    path = page_path(page, lang)
     canonical = SITE_URL + path
-    alt_fr = SITE_URL + (f"/{slug}" if slug != "index" else "/")
-    alt_en = SITE_URL + (f"/en/{slug}" if slug != "index" else "/en/")
+    alts = hreflang_alternates(page)
     if page == "fleur.html":
         og = FLEUR_OG
     elif page == "windows.html":
@@ -1139,23 +1329,22 @@ def inject_document_seo(html: str, page: str, lang: str) -> str:
         og = CHERCHE_OG
     else:
         og = f"{SITE_URL}/assets/images/og-default.webp"
-    og_locale = "fr_FR" if lang == "fr" else "en_US"
-    lang_attr = "fr" if lang == "fr" else "en"
     block = f"""
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{meta["title"]}</title>
   <meta name="description" content="{meta["description"]}">
   <link rel="canonical" href="{canonical}">
-  <link rel="alternate" hreflang="fr" href="{alt_fr}">
-  <link rel="alternate" hreflang="en" href="{alt_en}">
-  <link rel="alternate" hreflang="x-default" href="{alt_fr}">
+  <link rel="alternate" hreflang="fr" href="{alts["fr"]}">
+  <link rel="alternate" hreflang="en" href="{alts["en"]}">
+  <link rel="alternate" hreflang="nb" href="{alts["nb"]}">
+  <link rel="alternate" hreflang="x-default" href="{alts["fr"]}">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Compagnie THT">
+  <meta property="og:site_name" content="{og_site_name(lang)}">
   <meta property="og:title" content="{meta["title"]}">
   <meta property="og:description" content="{meta["description"]}">
   <meta property="og:url" content="{canonical}">
   <meta property="og:image" content="{og}">
-  <meta property="og:locale" content="{og_locale}">
+  <meta property="og:locale" content="{og_locale_tag(lang)}">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="{meta["title"]}">
   <meta name="twitter:description" content="{meta["description"]}">
@@ -1164,7 +1353,7 @@ def inject_document_seo(html: str, page: str, lang: str) -> str:
 {ld_json_script_tag(page, lang)}
 """
     html = re.sub(r"<title>Bundled Page</title>", block.strip(), html, count=1)
-    html = re.sub(r"<html>", f'<html lang="{lang_attr}">', html, count=1)
+    html = re.sub(r"<html>", f'<html lang="{html_lang_attr(lang)}">', html, count=1)
     return html
 
 
@@ -1190,22 +1379,46 @@ def shrink_externalized_manifest(html: str, uuid_map: dict[str, str] | None = No
 CONTACT_COMPONENT_SCRIPT = r"""
 class Component extends DCLogic {
   state = {
-    lang: (typeof localStorage !== 'undefined' && localStorage.getItem('tht-lang')) || (this.props.defaultLang ?? 'fr'),
-    topic: 'booking', sent: false, sending: false, error: ''
+    lang: (() => {
+      try {
+        const stored = localStorage.getItem('tht-lang');
+        if (stored === 'en' || stored === 'fr' || stored === 'no') return stored;
+      } catch (e) {}
+      if (typeof location !== 'undefined') {
+        const p = location.pathname;
+        if (p.startsWith('/en')) return 'en';
+        if (p.startsWith('/no')) return 'no';
+      }
+      return this.props.defaultLang ?? 'fr';
+    })(),
+    topic: 'booking', sent: [REDACTED], sending: [REDACTED], error: ''
   };
+  localePath(l) {
+    const raw = (typeof location !== 'undefined' ? location.pathname : '/') || '/';
+    const path = raw.replace(/\/$/, '') || '/';
+    let slug = '';
+    if (path === '/' || path === '/en' || path === '/no') slug = '';
+    else if (path.startsWith('/en/')) slug = path.slice(4);
+    else if (path.startsWith('/no/')) slug = path.slice(4);
+    else slug = path.startsWith('/') ? path.slice(1) : path;
+    if (l === 'fr') return slug ? '/' + slug : '/';
+    if (l === 'en') return slug ? '/en/' + slug : '/en/';
+    return slug ? '/no/' + slug : '/no/';
+  }
   submit() {
     if (this.state.sending) return;
     const form = document.querySelector('[data-tht-contact]');
     const val = (n) => { const el = form && form.querySelector('[name="' + n + '"]'); return el ? String(el.value || '').trim() : ''; };
+    const lang = ['fr','en','no'].includes(this.state.lang) ? this.state.lang : 'fr';
     const data = {
       name: val('name'), email: val('email'), organisation: val('organisation'), message: val('message'),
-      company_website: val('company_website'), topic: this.state.topic, lang: this.state.lang === 'en' ? 'en' : 'fr'
+      company_website: val('company_website'), topic: this.state.topic, lang: lang
     };
     if (data.name.length < 2 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(data.email) || !data.message) {
       this.setState({ error: 'invalid' });
       return;
     }
-    this.setState({ sending: true, error: '' });
+    this.setState({ sending: [REDACTED], error: '' });
     fetch('/api/contact', {
       method: 'POST', credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -1213,13 +1426,19 @@ class Component extends DCLogic {
     })
       .then((r) => r.json().catch(() => ({})).then((j) => ({ ok: r.ok && !!(j && j.ok), code: j && j.code })))
       .then((res) => {
-        if (res.ok) this.setState({ sending: false, sent: true, error: '', topic: 'booking' });
-        else this.setState({ sending: false, error: res.code === 'rate_limit' ? 'rate' : 'server' });
+        if (res.ok) this.setState({ sending: [REDACTED], sent: [REDACTED], error: '', topic: 'booking' });
+        else this.setState({ sending: [REDACTED], error: res.code === 'rate_limit' ? 'rate' : 'server' });
       })
-      .catch(() => this.setState({ sending: false, error: 'server' }));
+      .catch(() => this.setState({ sending: [REDACTED], error: 'server' }));
   }
   renderVals() {
-    const set = (l) => { try { localStorage.setItem('tht-lang', l); } catch (e) {} this.setState({ lang: l }); };
+    const go = (l) => {
+      try { localStorage.setItem('tht-lang', l); } catch (e) {}
+      const next = this.localePath(l);
+      const cur = (typeof location !== 'undefined' ? location.pathname : '/');
+      if (next !== cur && typeof location !== 'undefined') location.assign(next);
+      else this.setState({ lang: l });
+    };
     const base = 'border:1px solid rgba(233,236,242,.25);padding:9px 16px;cursor:pointer;user-select:none';
     const on = 'border:1px solid #5ec9ff;color:#5ec9ff;padding:9px 16px;cursor:pointer;user-select:none';
     const chip = (t) => this.state.topic === t ? on : base;
@@ -1234,17 +1453,25 @@ class Component extends DCLogic {
         invalid: 'Please enter your name, a valid email and a message.',
         rate: 'Too many messages sent. Please try again later or email us at ' + mail + '.',
         server: 'Sending failed. Please try again or email us at ' + mail + '.'
+      },
+      no: {
+        invalid: 'Oppgi navn, gyldig e-post og en melding.',
+        rate: 'For mange meldinger sendt. Pr\u00f8v senere eller send e-post til ' + mail + '.',
+        server: 'Sendingen mislyktes. Pr\u00f8v igjen eller send e-post til ' + mail + '.'
       }
     };
     const err = this.state.error;
+    const lang = this.state.lang;
     return {
-      isFr: this.state.lang !== 'en', isEn: this.state.lang === 'en',
-      setFr: () => set('fr'), setEn: () => set('en'),
+      isFr: lang === 'fr', isEn: lang === 'en', isNo: lang === 'no',
+      setFr: () => go('fr'), setEn: () => go('en'), setNo: () => go('no'),
       notSent: !this.state.sent, sent: this.state.sent,
-      send: () => this.submit(), reset: () => this.setState({ sent: false, error: '' }),
+      send: () => this.submit(), reset: () => this.setState({ sent: [REDACTED], error: '' }),
       sendLabelFr: this.state.sending ? 'envoi\u2026' : 'envoyer \u2192',
       sendLabelEn: this.state.sending ? 'sending\u2026' : 'send \u2192',
+      sendLabelNo: this.state.sending ? 'sender \u2026' : 'send \u2192',
       hasError: !!err, errorFr: err ? errors.fr[err] : '', errorEn: err ? errors.en[err] : '',
+      errorNo: err ? errors.no[err] : '',
       chipBooking: chip('booking'), chipAtelier: chip('atelier'), chipEvent: chip('event'), chipAutre: chip('autre'),
       pickBooking: () => this.setState({ topic: 'booking' }), pickAtelier: () => this.setState({ topic: 'atelier' }),
       pickEvent: () => this.setState({ topic: 'event' }), pickAutre: () => this.setState({ topic: 'autre' })
@@ -1264,7 +1491,11 @@ _CONTACT_HONEYPOT = (
 def fix_contact_form(template: str) -> str:
     """Make the bundled contact form actually send (idempotent)."""
     if "data-tht-contact" in template:
-        return template
+        if "setNo:" in template:
+            return template
+        start = template.index("class Component extends DCLogic {")
+        end = template.index("</script>", start)
+        return template[:start] + CONTACT_COMPONENT_SCRIPT.strip() + "\n" + template[end:]
     replacements = [
         # Wrapper the component uses to find the visible form's fields.
         (
@@ -1337,6 +1568,7 @@ def patch_template(template: str, page: str, lang: str) -> str:
         template = fix_homepage_agenda(template)
         template = fix_newsletter(template, "fr")
         template = fix_newsletter(template, "en")
+        template = fix_newsletter(template, "no")
         template = template.replace(
             "https://www.youtube.com/watch?v=K9OICzieSfc",
             "https://www.youtube.com/watch?v=TjewwAOC488",
@@ -1349,6 +1581,10 @@ def patch_template(template: str, page: str, lang: str) -> str:
             "▶ Cherche en Corps in San Francisco",
             "▶ Cherche en Corps — teaser",
         )
+    template = upgrade_root_locale_component(template)
+    template = fix_trilingual_nav(template, lang)
+    if lang == "no":
+        template = apply_site_no_copy(template, page)
     return inject_mobile_responsive_css(template)
 
 
@@ -1368,13 +1604,8 @@ def patch_bundle(html: str, page: str, lang: str) -> str:
 def write_sitemap() -> None:
     urls = []
     for page in PAGES:
-        slug = page.replace(".html", "")
-        for lang in ("fr", "en"):
-            if slug == "index":
-                path = "/" if lang == "fr" else "/en/"
-            else:
-                path = f"/{slug}" if lang == "fr" else f"/en/{slug}"
-            urls.append(f"  <url><loc>{SITE_URL}{path}</loc></url>")
+        for lang in ("fr", "en", "no"):
+            urls.append(f"  <url><loc>{SITE_URL}{page_path(page, lang)}</loc></url>")
     content = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
@@ -1443,10 +1674,40 @@ Website: {SITE_URL}
 
 - [Accueil]({SITE_URL}/)
 """
+    no = f"""# THT company (Trois Heures Trente)
+
+> Hip-hop- og samtidsdanskompani basert i Carrières-sous-Poissy, Frankrike og Oslo, Norge.
+
+Contact: {CONTACT_EMAIL}
+Nettsted: {SITE_URL}
+
+## Verk
+
+- [FLEUR]({SITE_URL}/no/fleur): hip-hop-solo av Ouili Nana, 55 minutter.
+- [Cherche en Corps]({SITE_URL}/no/cherche-en-corps): duo av Ouili Nana og Raphaël Saint-Laurent, 50 minutter. Teaser: {CHERCHE_TEASER_URL}
+- [WINDOWS]({SITE_URL}/no/windows): verk fra 2025 koreografert av Ouili Nana, hip-hop-trio.
+
+## Sider
+
+- [Hjem]({SITE_URL}/no/)
+- [Verksteder]({SITE_URL}/no/ateliers)
+- [Kontakt]({SITE_URL}/no/contact)
+
+## English
+
+- [Home]({SITE_URL}/en/)
+
+## Français
+
+- [Accueil]({SITE_URL}/)
+"""
     (OUT / "llms.txt").write_text(fr, encoding="utf-8")
     en_dir = OUT / "en"
+    no_dir = OUT / "no"
     en_dir.mkdir(exist_ok=True)
+    no_dir.mkdir(exist_ok=True)
     (en_dir / "llms.txt").write_text(en, encoding="utf-8")
+    (no_dir / "llms.txt").write_text(no, encoding="utf-8")
 
 
 def main() -> int:

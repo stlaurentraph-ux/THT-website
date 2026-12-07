@@ -39,6 +39,12 @@
 		file_server
 	}
 
+	handle /no/llms.txt {
+		root * /srv
+		header Content-Type "text/plain; charset=utf-8"
+		file_server
+	}
+
 	handle {
 		root * /srv
 		encode gzip zstd
@@ -46,6 +52,7 @@
 		redir /index / 308
 		redir /index.html / 308
 		redir /en /en/ 308
+		redir /no /no/ 308
 
 		redir /cherche-en-corps.html /cherche-en-corps 308
 		redir /fleur.html /fleur 308
@@ -57,6 +64,11 @@
 		redir /en/windows.html /en/windows 308
 		redir /en/ateliers.html /en/ateliers 308
 		redir /en/contact.html /en/contact 308
+		redir /no/cherche-en-corps.html /no/cherche-en-corps 308
+		redir /no/fleur.html /no/fleur 308
+		redir /no/windows.html /no/windows 308
+		redir /no/ateliers.html /no/ateliers 308
+		redir /no/contact.html /no/contact 308
 
 		redir /cherche-en-corps/ /cherche-en-corps 308
 		redir /fleur/ /fleur 308
@@ -68,6 +80,11 @@
 		redir /en/windows/ /en/windows 308
 		redir /en/ateliers/ /en/ateliers 308
 		redir /en/contact/ /en/contact 308
+		redir /no/cherche-en-corps/ /no/cherche-en-corps 308
+		redir /no/fleur/ /no/fleur 308
+		redir /no/windows/ /no/windows 308
+		redir /no/ateliers/ /no/ateliers 308
+		redir /no/contact/ /no/contact 308
 
 		try_files {path} {path}.html {path}/index.html
 

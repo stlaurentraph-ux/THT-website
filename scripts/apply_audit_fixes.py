@@ -17,14 +17,9 @@ from patch_helpers import patch_bundler_preserve_seo, sync_shell_seo  # noqa: E4
 
 def seo_inner_block(page: str, lang: str) -> str:
     meta = bs.PAGE_META[page][lang]
-    slug = page.replace(".html", "")
-    if slug == "index":
-        path = "/" if lang == "fr" else "/en/"
-    else:
-        path = f"/{slug}" if lang == "fr" else f"/en/{slug}"
+    path = bs.page_path(page, lang)
     canonical = bs.SITE_URL + path
-    alt_fr = bs.SITE_URL + (f"/{slug}" if slug != "index" else "/")
-    alt_en = bs.SITE_URL + (f"/en/{slug}" if slug != "index" else "/en/")
+    alts = bs.hreflang_alternates(page)
     if page == "fleur.html":
         og = bs.FLEUR_OG
     elif page == "windows.html":
@@ -33,22 +28,22 @@ def seo_inner_block(page: str, lang: str) -> str:
         og = bs.CHERCHE_OG
     else:
         og = f"{bs.SITE_URL}/assets/images/og-default.webp"
-    og_locale = "fr_FR" if lang == "fr" else "en_US"
     return f"""  {bs.mobile_responsive_style_tag()}
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{meta["title"]}</title>
   <meta name="description" content="{meta["description"]}">
   <link rel="canonical" href="{canonical}">
-  <link rel="alternate" hreflang="fr" href="{alt_fr}">
-  <link rel="alternate" hreflang="en" href="{alt_en}">
-  <link rel="alternate" hreflang="x-default" href="{alt_fr}">
+  <link rel="alternate" hreflang="fr" href="{alts["fr"]}">
+  <link rel="alternate" hreflang="en" href="{alts["en"]}">
+  <link rel="alternate" hreflang="nb" href="{alts["nb"]}">
+  <link rel="alternate" hreflang="x-default" href="{alts["fr"]}">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Compagnie THT">
+  <meta property="og:site_name" content="{bs.og_site_name(lang)}">
   <meta property="og:title" content="{meta["title"]}">
   <meta property="og:description" content="{meta["description"]}">
   <meta property="og:url" content="{canonical}">
   <meta property="og:image" content="{og}">
-  <meta property="og:locale" content="{og_locale}">
+  <meta property="og:locale" content="{bs.og_locale_tag(lang)}">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="{meta["title"]}">
   <meta name="twitter:description" content="{meta["description"]}">
@@ -79,14 +74,14 @@ def patch_deployed(html: str, page: str, lang: str) -> str:
     html = bs.fix_contact_email(html)
     _manifest, template = bs.parse_bundle(html)
     template = bs.patch_template(template, page, lang)
-    if page == "cherche-en-corps.html" and lang == "en":
+    if page == "cherche-en-corps.html" and lang in ("en", "no"):
         template = bs.unwrap_fr_only_gate(template)
     html = bs.set_bundle_template(html, template)
     inner = seo_inner_block(page, lang)
     html = sync_shell_seo(html, inner)
     html = bs.shrink_externalized_manifest(html, bs.uuid_map_global)
     html = patch_bundler_preserve_seo(html)
-    lang_attr = "en" if lang == "en" else "fr"
+    lang_attr = bs.html_lang_attr(lang)
     html = re.sub(r"<html(?:\s+lang=\"[a-z]+\")?>", f'<html lang="{lang_attr}">', html, count=1)
     return html
 
@@ -95,30 +90,20 @@ def write_sitemap_enhanced() -> None:
     today = date.today().isoformat()
     entries: list[str] = []
     for page in bs.PAGES:
-        slug = page.replace(".html", "")
-        paths = []
-        if slug == "index":
-            paths = [("/", "/en/")]
-        else:
-            paths = [(f"/{slug}", f"/en/{slug}")]
-        for fr_path, en_path in paths:
-            loc_fr = bs.SITE_URL + fr_path
-            loc_en = bs.SITE_URL + en_path
-            entries.append(
-                "  <url>\n"
-                f"    <loc>{loc_fr}</loc>\n"
-                f"    <lastmod>{today}</lastmod>\n"
-                f'    <xhtml:link rel="alternate" hreflang="fr" href="{loc_fr}" />\n'
-                f'    <xhtml:link rel="alternate" hreflang="en" href="{loc_en}" />\n'
-                "  </url>"
+        alts = bs.hreflang_alternates(page)
+        for loc_key, hreflang in (("fr", "fr"), ("en", "en"), ("nb", "nb")):
+            loc = alts[loc_key]
+            links = (
+                f'    <xhtml:link rel="alternate" hreflang="fr" href="{alts["fr"]}" />\n'
+                f'    <xhtml:link rel="alternate" hreflang="en" href="{alts["en"]}" />\n'
+                f'    <xhtml:link rel="alternate" hreflang="nb" href="{alts["nb"]}" />\n'
             )
             entries.append(
                 "  <url>\n"
-                f"    <loc>{loc_en}</loc>\n"
+                f"    <loc>{loc}</loc>\n"
                 f"    <lastmod>{today}</lastmod>\n"
-                f'    <xhtml:link rel="alternate" hreflang="fr" href="{loc_fr}" />\n'
-                f'    <xhtml:link rel="alternate" hreflang="en" href="{loc_en}" />\n'
-                "  </url>"
+                + links
+                + "  </url>"
             )
     content = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -141,7 +126,9 @@ def main() -> int:
     bs.uuid_map_global.update(extra)
 
     en_dir = bs.OUT / "en"
+    no_dir = bs.OUT / "no"
     en_dir.mkdir(exist_ok=True)
+    no_dir.mkdir(exist_ok=True)
     for page in bs.PAGES:
         src = bs.OUT / page
         if not src.exists():
@@ -149,8 +136,8 @@ def main() -> int:
             return 1
         raw = src.read_text(encoding="utf-8")
         src.write_text(patch_deployed(raw, page, "fr"), encoding="utf-8")
-        en_name = page
-        (en_dir / en_name).write_text(patch_deployed(raw, page, "en"), encoding="utf-8")
+        (en_dir / page).write_text(patch_deployed(raw, page, "en"), encoding="utf-8")
+        (no_dir / page).write_text(patch_deployed(raw, page, "no"), encoding="utf-8")
 
     write_sitemap_enhanced()
     bs.write_robots()

@@ -17,6 +17,11 @@ PAGES = [
     "/en/fleur",
     "/en/windows",
     "/en/contact",
+    "/no/",
+    "/no/cherche-en-corps",
+    "/no/fleur",
+    "/no/windows",
+    "/no/contact",
 ]
 
 
