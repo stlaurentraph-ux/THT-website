@@ -902,7 +902,9 @@ def fix_logo_home_link(template: str) -> str:
 
 
 def fix_festival_name(template: str) -> str:
-    return template.replace("Theater Without Fund", "Theater Without Funds")
+    # Do not use str.replace("Fund", "Funds"): "Fund" is a prefix of "Funds" and grows on re-patch.
+    template = re.sub(r"Theater Without Fund(?!s)", "Theater Without Funds", template)
+    return re.sub(r"Theater Without Funds+", "Theater Without Funds", template)
 
 
 def unwrap_fr_only_gate(template: str) -> str:
@@ -939,14 +941,14 @@ HOMEPAGE_AGENDA_ROW_FR = (
     "border-bottom:1px solid rgba(233,236,242,.12)\">"
     '<span style="color:#5ec9ff;width:90px">12 mars 2027</span>'
     '<span style="flex:1;font-weight:500">FLEUR</span>'
-    '<span style="color:rgba(233,236,242,.6)">Centre culturel Le Chaplin — Mantes-la-Jolie</span></div>'
+    '<span style="color:rgba(233,236,242,.6)">Centre culturel Le Chaplin, Mantes-la-Jolie</span></div>'
 )
 HOMEPAGE_AGENDA_ROW_EN = (
     '<div style="display:flex;gap:20px;padding:14px 0;border-top:1px solid rgba(233,236,242,.12);'
     "border-bottom:1px solid rgba(233,236,242,.12)\">"
     '<span style="color:#5ec9ff;width:90px">12 March 2027</span>'
     '<span style="flex:1;font-weight:500">FLEUR</span>'
-    '<span style="color:rgba(233,236,242,.6)">Centre culturel Le Chaplin — Mantes-la-Jolie</span></div>'
+    '<span style="color:rgba(233,236,242,.6)">Centre culturel Le Chaplin, Mantes-la-Jolie</span></div>'
 )
 _AGENDA_LIST_OPEN = (
     "<div style=\"display:flex;flex-direction:column;font:400 13px 'IBM Plex Mono',monospace\">"
@@ -954,6 +956,10 @@ _AGENDA_LIST_OPEN = (
 
 
 def fix_homepage_agenda(template: str) -> str:
+    template = template.replace(
+        "Centre culturel Le Chaplin — Mantes-la-Jolie",
+        "Centre culturel Le Chaplin, Mantes-la-Jolie",
+    )
     if "12 mars 2027" in template and "dates d'exemple" not in template and "sample dates" not in template:
         return template
     template = re.sub(
