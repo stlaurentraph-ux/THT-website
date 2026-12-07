@@ -8,23 +8,114 @@
 }
 
 :8080 {
-	root * /srv
-	encode gzip zstd
+	@www host www.trois-heures-trente.com
+	redir @www https://trois-heures-trente.com{uri} permanent
 
-	# Extensionless URLs: /contact -> contact.html
-	try_files {path} {path}.html {path}/index.html
-
-	file_server
-
-	header {
-		X-Content-Type-Options nosniff
-		X-Frame-Options SAMEORIGIN
-		Referrer-Policy strict-origin-when-cross-origin
+	handle /api/* {
+		reverse_proxy 127.0.0.1:8000
+		header {
+			X-Content-Type-Options nosniff
+			Referrer-Policy strict-origin-when-cross-origin
+			Cache-Control no-store
+		}
 	}
 
-	# Bundles are large and self-contained; let the browser cache them briefly.
-	@html path *.html
-	header @html Cache-Control "public, max-age=300, must-revalidate"
+	handle /favicon.ico {
+		root * /srv
+		rewrite * /assets/favicon.svg
+		file_server
+	}
+
+	handle /apple-touch-icon.png {
+		root * /srv
+		rewrite * /assets/images/og-default.webp
+		file_server
+	}
+
+	handle /llms.txt {
+		root * /srv
+		header Content-Type "text/plain; charset=utf-8"
+		file_server
+	}
+
+	handle /en/llms.txt {
+		root * /srv
+		header Content-Type "text/plain; charset=utf-8"
+		file_server
+	}
+
+	handle /no/llms.txt {
+		root * /srv
+		header Content-Type "text/plain; charset=utf-8"
+		file_server
+	}
+
+	handle {
+		root * /srv
+		encode gzip zstd
+
+		redir /index / 308
+		redir /index.html / 308
+		redir /en /en/ 308
+		redir /no /no/ 308
+
+		redir /cherche-en-corps.html /cherche-en-corps 308
+		redir /fleur.html /fleur 308
+		redir /windows.html /windows 308
+		redir /ateliers.html /ateliers 308
+		redir /contact.html /contact 308
+		redir /en/cherche-en-corps.html /en/cherche-en-corps 308
+		redir /en/fleur.html /en/fleur 308
+		redir /en/windows.html /en/windows 308
+		redir /en/ateliers.html /en/ateliers 308
+		redir /en/contact.html /en/contact 308
+		redir /no/cherche-en-corps.html /no/cherche-en-corps 308
+		redir /no/fleur.html /no/fleur 308
+		redir /no/windows.html /no/windows 308
+		redir /no/ateliers.html /no/ateliers 308
+		redir /no/contact.html /no/contact 308
+
+		redir /cherche-en-corps/ /cherche-en-corps 308
+		redir /fleur/ /fleur 308
+		redir /windows/ /windows 308
+		redir /ateliers/ /ateliers 308
+		redir /contact/ /contact 308
+		redir /en/cherche-en-corps/ /en/cherche-en-corps 308
+		redir /en/fleur/ /en/fleur 308
+		redir /en/windows/ /en/windows 308
+		redir /en/ateliers/ /en/ateliers 308
+		redir /en/contact/ /en/contact 308
+		redir /no/cherche-en-corps/ /no/cherche-en-corps 308
+		redir /no/fleur/ /no/fleur 308
+		redir /no/windows/ /no/windows 308
+		redir /no/ateliers/ /no/ateliers 308
+		redir /no/contact/ /no/contact 308
+
+		try_files {path} {path}.html {path}/index.html
+
+		file_server
+
+		header Content-Security-Policy "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; object-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://www.youtube.com https://www.youtube-nocookie.com https://static.cloudflareinsights.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data: blob:; media-src 'self' blob: https://*.googlevideo.com https://*.youtube.com; connect-src 'self' blob: data: https://www.youtube.com https://*.youtube.com https://*.googlevideo.com https://i.ytimg.com https://www.google.com https://*.google.com https://*.posthog.com https://*.i.posthog.com https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://static.cloudflareinsights.com; worker-src 'self' blob:; frame-src https://www.youtube.com https://www.youtube-nocookie.com; upgrade-insecure-requests"
+		header Permissions-Policy "accelerometer=(self https://www.youtube.com https://www.youtube-nocookie.com), camera=(), geolocation=(), gyroscope=(self https://www.youtube.com https://www.youtube-nocookie.com), magnetometer=(), microphone=(), payment=(), usb=(), picture-in-picture=(self https://www.youtube.com https://www.youtube-nocookie.com)"
+		header {
+			X-Content-Type-Options nosniff
+			X-Frame-Options SAMEORIGIN
+			Referrer-Policy strict-origin-when-cross-origin
+			Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		}
+
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+
+		@static path *.xml *.txt
+		header @static Cache-Control "public, max-age=86400"
+
+		@html path *.html
+		header @html Cache-Control "public, max-age=3600, must-revalidate"
+
+		@extless path_regexp pages ^/(|en/?|no/?|cherche-en-corps|fleur|windows|ateliers|contact|en/(cherche-en-corps|fleur|windows|ateliers|contact)|no/(cherche-en-corps|fleur|windows|ateliers|contact))$
+		header @extless Cache-Control "public, max-age=3600, must-revalidate"
+	}
 
 	handle_errors {
 		respond "{err.status_code} {err.status_text}" {err.status_code}
