@@ -890,6 +890,20 @@ def set_default_locale(template: str, lang: str) -> str:
     return template
 MOBILE_MAX_WIDTH_PX = 1099
 DESKTOP_MIN_WIDTH_PX = 1100
+# Inactive [fr/en] label on nav (#08090c / rgba(8,9,12,.92)); AA 4.5:1 vs ~3.2 for rgba(233,236,242,.4)
+NAV_LANG_INACTIVE_COLOR = "#767e8a"
+
+
+def fix_nav_lang_contrast(template: str) -> str:
+    template = template.replace(
+        '<span sc-camel-on-click="{{ setEn }}" style="cursor:pointer">en</span>',
+        f'<span sc-camel-on-click="{{{{ setEn }}}}" style="cursor:pointer;color:{NAV_LANG_INACTIVE_COLOR}">en</span>',
+    )
+    template = template.replace(
+        '<span sc-camel-on-click="{{ setFr }}" style="cursor:pointer">fr</span>',
+        f'<span sc-camel-on-click="{{{{ setFr }}}}" style="cursor:pointer;color:{NAV_LANG_INACTIVE_COLOR}">fr</span>',
+    )
+    return template
 
 
 def mobile_responsive_css() -> str:
@@ -1317,6 +1331,7 @@ def patch_template(template: str, page: str, lang: str) -> str:
     template = fix_homepage_duration(template)
     template = fix_logo_home_link(template)
     template = fix_festival_name(template)
+    template = fix_nav_lang_contrast(template)
     if page == "index.html":
         template = fix_wp_urls(template)
         template = fix_homepage_agenda(template)
