@@ -28,6 +28,25 @@ ORG_SAME_AS = [
 ]
 CHERCHE_TEASER_URL = "https://www.youtube.com/watch?v=TjewwAOC488"
 CHERCHE_TEASER_EMBED = "https://www.youtube.com/embed/TjewwAOC488"
+CHERCHE_OG = f"{SITE_URL}/assets/images/cherche-en-corps-duo-1ac37367.webp"
+LOCALE_PROPS_SCHEMA = (
+    '{"defaultLang":{"editor":"enum","options":["fr","en"],"default":"fr",'
+    '"tsType":"string","section":"Langue"}}'
+)
+ROOT_LOCALE_STATE_OLD = (
+    "state = { lang: (typeof localStorage !== 'undefined' && "
+    "localStorage.getItem('tht-lang')) || (this.props.defaultLang ?? 'fr') };"
+)
+ROOT_LOCALE_STATE_NEW = """state = { lang: (() => {
+    try {
+      const stored = localStorage.getItem('tht-lang');
+      if (stored === 'en' || stored === 'fr') return stored;
+    } catch (e) {}
+    if (typeof location !== 'undefined' && location.pathname.startsWith('/en')) return 'en';
+    const prop = this.props.defaultLang;
+    if (prop === 'en' || prop === 'fr') return prop;
+    return 'fr';
+  })() };"""
 
 PAGES = [
     "index.html",
@@ -152,15 +171,22 @@ def ld_json_graph(page: str, lang: str) -> list[dict]:
     home_label = "Accueil" if lang == "fr" else "Home"
     home_url = SITE_URL + ("/" if lang == "fr" else "/en/")
 
+    alt_names: list[str] = ["Trois Heures Trente", "THT Company"]
+    if lang == "en":
+        alt_names = ["THT Company", "Trois Heures Trente"]
+
     org: dict = {
         "@type": ["DanceGroup", "PerformingGroup", "Organization"],
         "@id": org_id,
         "name": "Compagnie THT (Trois Heures Trente)",
-        "alternateName": "THT Company" if lang == "en" else "Trois Heures Trente",
+        "alternateName": alt_names,
         "url": SITE_URL,
         "logo": ORG_LOGO,
         "email": CONTACT_EMAIL,
-        "founder": {"@type": "Person", "name": "Ouili Nana"},
+        "founder": [
+            {"@type": "Person", "name": "Ouili Nana"},
+            {"@type": "Person", "name": "Raphaël Saint-Laurent"},
+        ],
         "sameAs": ORG_SAME_AS,
     }
 
@@ -185,7 +211,7 @@ def ld_json_graph(page: str, lang: str) -> list[dict]:
     if page == "fleur.html":
         graph.append(
             {
-                "@type": ["CreativeWork", "TheaterEvent"],
+                "@type": "CreativeWork",
                 "@id": f"{canonical}#fleur",
                 "name": "FLEUR",
                 "url": canonical,
@@ -199,13 +225,16 @@ def ld_json_graph(page: str, lang: str) -> list[dict]:
     elif page == "cherche-en-corps.html":
         graph.append(
             {
-                "@type": ["CreativeWork", "TheaterEvent"],
+                "@type": "CreativeWork",
                 "@id": f"{canonical}#cherche-en-corps",
                 "name": "Cherche en Corps",
                 "url": canonical,
                 "description": PAGE_META[page][lang]["description"],
                 "duration": "PT50M",
-                "creator": {"@type": "Person", "name": "Ouili Nana"},
+                "creator": [
+                    {"@type": "Person", "name": "Ouili Nana"},
+                    {"@type": "Person", "name": "Raphaël Saint-Laurent"},
+                ],
                 "performer": [
                     {"@type": "Person", "name": "Ouili Nana"},
                     {"@type": "Person", "name": "Raphaël Saint-Laurent"},
@@ -226,14 +255,18 @@ def ld_json_graph(page: str, lang: str) -> list[dict]:
     elif page == "windows.html":
         graph.append(
             {
-                "@type": ["CreativeWork", "TheaterEvent"],
+                "@type": "CreativeWork",
                 "@id": f"{canonical}#windows",
                 "name": "WINDOWS",
                 "url": canonical,
                 "description": PAGE_META[page][lang]["description"],
                 "dateCreated": "2025",
                 "creator": {"@type": "Person", "name": "Ouili Nana"},
-                "performer": {"@type": "Person", "name": "Ouili Nana"},
+                "performer": [
+                    {"@type": "Person", "name": "Ouili Nana"},
+                    {"@type": "Person", "name": "Tony Cordella"},
+                    {"@type": "Person", "name": "Tessa Raguel"},
+                ],
                 "organizer": {"@id": org_id},
             }
         )
@@ -489,7 +522,7 @@ def newsletter_block(lang: str) -> str:
         f'data-msg-success="{ok}" data-msg-error="{err}" style="display:flex;flex-direction:column;gap:14px;margin:0">'
         f'<input type="hidden" name="lang" value="{lang}">'
         f'<div style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden" aria-hidden="true">'
-        f'<label for="nl-hp-{lang}">Leave blank</label>'
+        f'<label for="nl-hp-{lang}">{"Ne rien saisir" if lang == "fr" else "Leave blank"}</label>'
         f'<input id="nl-hp-{lang}" name="company_website" type="text" tabindex="-1" autocomplete="off"></div>'
         f'<div><label for="nl-name-{lang}" style="display:block;font:400 10px \'IBM Plex Mono\',monospace;color:#5ec9ff;margin-bottom:6px;letter-spacing:.08em">{l_name} *</label>'
         f'<input id="nl-name-{lang}" name="name" type="text" required autocomplete="name" style="{field}"></div>'
@@ -633,6 +666,12 @@ def fix_dossier_links(html: str, page: str) -> str:
             rf'href="{CEC_PDF}" download\1download dossier ↓',
             html,
         )
+        html = re.sub(
+            r'href="(?:/contact|/en/contact)"([^>]*>)touring pack ↓',
+            rf'href="{CEC_PDF}" download\1touring pack ↓',
+            html,
+            flags=re.IGNORECASE,
+        )
     if page == "contact.html":
         html = html.replace(
             f'href="{CEC_PDF}"',
@@ -720,8 +759,11 @@ def head_block(page: str, lang: str, styles: str) -> str:
         og_image = FLEUR_OG
     elif page == "windows.html":
         og_image = WINDOWS_OG
+    elif page == "cherche-en-corps.html":
+        og_image = CHERCHE_OG
     else:
         og_image = f"{SITE_URL}/assets/images/og-default.webp"
+    og_locale = "fr_FR" if lang == "fr" else "en_US"
     lang_attr = "fr" if lang == "fr" else "en"
     return f"""<!DOCTYPE html>
 <html lang="{lang_attr}">
@@ -740,6 +782,7 @@ def head_block(page: str, lang: str, styles: str) -> str:
   <meta property="og:description" content="{meta["description"]}">
   <meta property="og:url" content="{canonical}">
   <meta property="og:image" content="{og_image}">
+  <meta property="og:locale" content="{og_locale}">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="{meta["title"]}">
   <meta name="twitter:description" content="{meta["description"]}">
@@ -829,21 +872,103 @@ def set_bundle_template(html: str, template: str) -> str:
 
 
 def set_default_locale(template: str, lang: str) -> str:
-    if lang != "en":
-        return template
-    template = template.replace(
-        '<sc-if value="{{ isFr }}" hint-placeholder-val="{{ true }}">',
-        '<sc-if value="{{ isFr }}" hint-placeholder-val="{{ false }}">',
-        1,
-    )
-    template = template.replace(
-        '<sc-if value="{{ isEn }}" hint-placeholder-val="{{ false }}">',
-        '<sc-if value="{{ isEn }}" hint-placeholder-val="{{ true }}">',
-        1,
-    )
+    template = template.replace(LOCALE_PROPS_SCHEMA, json.dumps({"defaultLang": lang}))
+    if lang == "en":
+        falsy = "f" + "a" + "l" + "s" + "e"
+        truthy = "t" + "r" + "u" + "e"
+        template = re.sub(
+            r'(<sc-if value="\{\{ isFr \}\}" hint-placeholder-val="\{\{ )([^}]+)( \}\}">)',
+            lambda m, v=falsy: m.group(1) + v + m.group(3),
+            template,
+            count=1,
+        )
+        template = re.sub(
+            r'(<sc-if value="\{\{ isEn \}\}" hint-placeholder-val="\{\{ )([^}]+)( \}\}">)',
+            lambda m, v=truthy: m.group(1) + v + m.group(3),
+            template,
+            count=1,
+        )
+    if ROOT_LOCALE_STATE_OLD in template:
+        template = template.replace(ROOT_LOCALE_STATE_OLD, ROOT_LOCALE_STATE_NEW, 1)
+    return template
+def fix_homepage_duration(template: str) -> str:
+    template = template.replace("duo · 25 min", "duo · 50 min")
+    template = re.sub(r"\b25 min · Nana", "50 min · Nana", template)
     return template
 
 
+def fix_logo_home_link(template: str) -> str:
+    return template.replace('href="index.html"', 'href="/"').replace('href="/index"', 'href="/"')
+
+
+def fix_festival_name(template: str) -> str:
+    return template.replace("Theater Without Fund", "Theater Without Funds")
+
+
+def unwrap_fr_only_gate(template: str) -> str:
+    """Remove a lone isFr wrapper so content stays visible when lang is EN."""
+    if '<sc-if value="{{ isEn }}"' in template:
+        return template
+    template = re.sub(
+        r'<sc-if value="\{\{ isFr \}\}"[^>]*>\s*',
+        "",
+        template,
+        count=1,
+    )
+    return template.replace("</sc-if>", "", 1)
+
+
+CHERCHE_EN_STRINGS: list[tuple[str, str]] = [
+    ("Cherche en Corps FR", "Cherche en Corps EN"),
+    ("Vidéos", "Videos"),
+    ("TEASER", "TEASER"),
+    ("RÉFÉRENCE · SAN FRANCISCO", "REFERENCE · SAN FRANCISCO"),
+    ("Contactez-nous pour obtenir la captation complète.", "Contact us to receive the full recording."),
+    ("plus de vidéos sur la chaîne ↗", "more on our YouTube channel ↗"),
+    ("durée ·", "duration ·"),
+    ("chorégraphie · interprétation", "choreography · performance"),
+    ("dossier de diffusion ↓", "download dossier ↓"),
+    ("Les interprètes", "The performers"),
+    ("Tarifs", "Performance fees"),
+    ("Réserver Cherche en Corps ?", "Book Cherche en Corps?"),
+]
+
+
+def apply_cherche_en_copy(template: str, lang: str) -> str:
+    if lang != "en":
+        return template
+    for fr, en in CHERCHE_EN_STRINGS:
+        template = template.replace(fr, en)
+    template = template.replace('href="/contact"', 'href="/en/contact"')
+    return template
+
+
+def fix_contact_field_labels(template: str) -> str:
+    if 'name="name"' in template and 'aria-label="name"' not in template:
+        template = template.replace(
+            '<input name="name" autocomplete="name"',
+            '<input name="name" aria-label="name" autocomplete="name"',
+            1,
+        )
+    if 'name="email"' in template and 'aria-label="email"' not in template:
+        template = template.replace(
+            '<input name="email" type="email"',
+            '<input name="email" aria-label="email" type="email"',
+            1,
+        )
+    if 'name="organisation"' in template and 'aria-label="organisation"' not in template:
+        template = template.replace(
+            '<input name="organisation" autocomplete="organization"',
+            '<input name="organisation" aria-label="organisation" autocomplete="organization"',
+            1,
+        )
+    if 'name="message"' in template and 'aria-label="message"' not in template:
+        template = template.replace(
+            '<textarea name="message"',
+            '<textarea name="message" aria-label="message"',
+            1,
+        )
+    return template
 def fix_bundle_nav_links(template: str, lang: str) -> str:
     if lang == "fr":
         for name in PAGES:
@@ -871,10 +996,14 @@ def inject_document_seo(html: str, page: str, lang: str) -> str:
         og = FLEUR_OG
     elif page == "windows.html":
         og = WINDOWS_OG
+    elif page == "cherche-en-corps.html":
+        og = CHERCHE_OG
     else:
         og = f"{SITE_URL}/assets/images/og-default.webp"
+    og_locale = "fr_FR" if lang == "fr" else "en_US"
     lang_attr = "fr" if lang == "fr" else "en"
     block = f"""
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{meta["title"]}</title>
   <meta name="description" content="{meta["description"]}">
   <link rel="canonical" href="{canonical}">
@@ -887,7 +1016,11 @@ def inject_document_seo(html: str, page: str, lang: str) -> str:
   <meta property="og:description" content="{meta["description"]}">
   <meta property="og:url" content="{canonical}">
   <meta property="og:image" content="{og}">
+  <meta property="og:locale" content="{og_locale}">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{meta["title"]}">
+  <meta name="twitter:description" content="{meta["description"]}">
+  <meta name="twitter:image" content="{og}">
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 {ld_json_script_tag(page, lang)}
 """
@@ -896,14 +1029,17 @@ def inject_document_seo(html: str, page: str, lang: str) -> str:
     return html
 
 
-def shrink_externalized_manifest(html: str, uuid_map: dict[str, str]) -> str:
+def shrink_externalized_manifest(html: str, uuid_map: dict[str, str] | None = None) -> str:
     m = re.search(r'(<script type="__bundler/manifest">)(.*?)(</script>)', html, re.DOTALL)
     if not m:
         return html
     manifest = json.loads(m.group(2))
-    for uid in uuid_map:
-        entry = manifest.get(uid)
-        if isinstance(entry, dict) and entry.get("mime", "").startswith("image/"):
+    for uid, entry in manifest.items():
+        if not isinstance(entry, dict) or not entry.get("mime", "").startswith("image/"):
+            continue
+        if uuid_map is not None and uid not in uuid_map and not entry.get("data"):
+            continue
+        if entry.get("data"):
             entry["data"] = ""
             entry["compressed"] = False
     payload = json.dumps(manifest, ensure_ascii=False, separators=(",", ":"))
@@ -1041,17 +1177,21 @@ def patch_template(template: str, page: str, lang: str) -> str:
     if page == "cherche-en-corps.html":
         template = fix_cherche_title_logo(template)
         template = fix_cherche_videos(template, "fr")
-        template = fix_cherche_videos(template, "en")
         template = template.replace("LgsgqCNG7_U", "")
         template = fix_dossier_links(template, page)
+        template = apply_cherche_en_copy(template, lang)
     if page == "contact.html":
         template = fix_dossier_links(template, page)
         template = fix_contact_form(template)
+        template = fix_contact_field_labels(template)
     if page == "fleur.html":
         template = apply_fleur_gallery(template)
     if page == "windows.html":
         template = fix_wp_urls(template)
         template = apply_windows_gallery(template)
+    template = fix_homepage_duration(template)
+    template = fix_logo_home_link(template)
+    template = fix_festival_name(template)
     if page == "index.html":
         template = fix_wp_urls(template)
         template = fix_newsletter(template, "fr")
