@@ -11,6 +11,7 @@ RUN chmod +x /start.sh
 
 COPY *.html /srv/
 COPY en /srv/en/
+COPY no /srv/no/
 COPY assets /srv/assets/
 COPY sitemap.xml robots.txt llms.txt /srv/
 
