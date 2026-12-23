@@ -1136,8 +1136,8 @@ def set_default_locale(template: str, lang: str) -> str:
 MOBILE_MAX_WIDTH_PX = 1099
 DESKTOP_MIN_WIDTH_PX = 1100
 DESKTOP_MAX_CONTENT_PX = 1400
-SITE_UX_CSS_HREF = "/assets/css/site-ux.css?v=9"
-SITE_UX_JS_SRC = "/assets/js/tht-mobile-nav.js?v=7"
+SITE_UX_CSS_HREF = "/assets/css/site-ux.css?v=11"
+SITE_UX_JS_SRC = "/assets/js/tht-mobile-nav.js?v=8"
 # Inactive [fr/en] label on nav (#08090c / rgba(8,9,12,.92)); AA 4.5:1 vs ~3.2 for rgba(233,236,242,.4)
 NAV_LANG_INACTIVE_COLOR = "#767e8a"
 
@@ -1152,6 +1152,159 @@ def fix_nav_lang_contrast(template: str) -> str:
         f'<span sc-camel-on-click="{{{{ setFr }}}}" style="cursor:pointer;color:{NAV_LANG_INACTIVE_COLOR}">fr</span>',
     )
     return template
+
+
+REP_CARD_CTA_TEXT = {
+    "fr": "voir la pièce",
+    "en": "see the piece",
+    "no": "se forestillingen",
+}
+
+PIECE_NAV_A11Y = {
+    "fleur": {
+        "fr": ("FLEUR — voir la pièce", "Voir la page de la pièce FLEUR"),
+        "en": ("FLEUR — see the piece", "See the FLEUR piece page"),
+        "no": ("FLEUR — se forestillingen", "Se FLEUR-forestillingssiden"),
+    },
+    "cherche-en-corps": {
+        "fr": (
+            "Cherche en Corps — voir la pièce",
+            "Voir la page de la pièce Cherche en Corps",
+        ),
+        "en": (
+            "Cherche en Corps — see the piece",
+            "See the Cherche en Corps piece page",
+        ),
+        "no": (
+            "Cherche en Corps — se forestillingen",
+            "Se Cherche en Corps-forestillingssiden",
+        ),
+    },
+    "windows": {
+        "fr": ("WINDOWS — voir la pièce", "Voir la page de la pièce WINDOWS"),
+        "en": ("WINDOWS — see the piece", "See the WINDOWS piece page"),
+        "no": ("WINDOWS — se forestillingen", "Se WINDOWS-forestillingssiden"),
+    },
+}
+
+PIECE_LOGO_TO_SLUG = {
+    "logo-fleur.png": "fleur",
+    "logo-cherche-en-corps.png": "cherche-en-corps",
+    "logo-windows-bandeau.png": "windows",
+}
+
+PAGE_ACTIVE_PIECE = {
+    "fleur.html": "fleur",
+    "cherche-en-corps.html": "cherche-en-corps",
+    "windows.html": "windows",
+}
+
+REP_CARD_A_STYLE_RE = re.compile(
+    r'<a href="([^"]+)"(?<!class="tht-rep-card") style="(position:relative;display:block;height:420px[^"]*)"'
+)
+
+REP_CARD_CORNER_ARROW = (
+    '<span style="position:absolute;top:18px;right:20px;font:400 12px '
+    "'IBM Plex Mono',monospace;color:rgba(233,236,242,.6)\">→</span>"
+)
+REP_CARD_CORNER_ARROW_ENHANCED = (
+    '<span class="tht-rep-card__arrow" style="position:absolute;top:18px;right:20px;'
+    "font:400 12px 'IBM Plex Mono',monospace;color:rgba(233,236,242,.6)\">→</span>"
+)
+
+REP_CARD_META_BEFORE_ARROW_RE = re.compile(
+    r"(<span style=\"font:400 10\.5px 'IBM Plex Mono',monospace;color:#5ec9ff\">[^<]+</span>)"
+    r"(</div><span class=\"tht-rep-card__arrow\")"
+)
+
+PIECE_NAV_LINK_RE = re.compile(
+    r'<a href="([^"]+)"(?![^>]*class="tht-nav-piece") style="text-decoration:none;display:flex;align-items:center">'
+    r'(<img src="/assets/images/logos/(logo-fleur\.png|logo-cherche-en-corps\.png|logo-windows-bandeau\.png)[^>]*>)'
+    r"</a>"
+)
+
+HOMEPAGE_IS_EN_SPLIT = '<sc-if value="{{ isEn }}"'
+
+
+def _rep_card_cta_markup(cta_lang: str) -> str:
+    text = REP_CARD_CTA_TEXT[cta_lang]
+    return (
+        f'<span class="tht-rep-card__cta">{text} '
+        f'<span class="tht-rep-card__cta-arrow" aria-hidden="true">→</span></span>'
+    )
+
+
+def _patch_rep_card_section(section: str, cta_lang: str) -> str:
+    if "height:420px" not in section:
+        return section
+
+    def add_rep_class(m: re.Match[str]) -> str:
+        href, style = m.group(1), m.group(2)
+        return f'<a href="{href}" class="tht-rep-card" style="{style}"'
+
+    section = REP_CARD_A_STYLE_RE.sub(add_rep_class, section)
+    section = section.replace(REP_CARD_CORNER_ARROW, REP_CARD_CORNER_ARROW_ENHANCED)
+    cta = _rep_card_cta_markup(cta_lang)
+    section = REP_CARD_META_BEFORE_ARROW_RE.sub(rf"\1{cta}\2", section)
+    return section
+
+
+def _homepage_rep_cards_language_ok(template: str, lang: str) -> bool:
+    if "tht-rep-card__cta" not in template or "voir la pièce" not in template:
+        return False
+    en_cta_lang = "no" if lang == "no" else "en"
+    return REP_CARD_CTA_TEXT[en_cta_lang] in template
+
+
+def _replace_en_block_rep_cta_phrase(template: str, cta_lang: str) -> str:
+    """Re-label EN-block micro-CTAs when a NO bundle is built from an EN deploy artifact."""
+    phrase = REP_CARD_CTA_TEXT[cta_lang]
+    for old in REP_CARD_CTA_TEXT.values():
+        if old != phrase:
+            template = template.replace(
+                f'<span class="tht-rep-card__cta">{old} ',
+                f'<span class="tht-rep-card__cta">{phrase} ',
+            )
+    return template
+
+
+def enhance_homepage_repertoire_cards(template: str, lang: str) -> str:
+    if _homepage_rep_cards_language_ok(template, lang):
+        return template
+    if "tht-rep-card__cta" in template and lang == "no":
+        return _replace_en_block_rep_cta_phrase(template, "no")
+    split_at = template.find(HOMEPAGE_IS_EN_SPLIT)
+    if split_at == -1:
+        cta_lang = "fr" if lang == "fr" else ("no" if lang == "no" else "en")
+        return _patch_rep_card_section(template, cta_lang)
+    fr_block = template[:split_at]
+    en_block = template[split_at:]
+    en_cta = "no" if lang == "no" else "en"
+    return _patch_rep_card_section(fr_block, "fr") + _patch_rep_card_section(
+        en_block, en_cta
+    )
+
+
+def enhance_piece_nav_links(template: str, page: str, lang: str) -> str:
+    active_slug = PAGE_ACTIVE_PIECE.get(page)
+
+    def repl(m: re.Match[str]) -> str:
+        href, img_tag, logo_file = m.group(1), m.group(2), m.group(3)
+        slug = PIECE_LOGO_TO_SLUG.get(logo_file.split("?")[0], "")
+        classes = ["tht-nav-piece", f"tht-nav-piece--{slug.replace('-', '_')}"]
+        if active_slug and slug == active_slug:
+            classes.append("tht-nav-piece--active")
+        title, label = PIECE_NAV_A11Y.get(slug, {}).get(
+            lang, PIECE_NAV_A11Y.get(slug, {}).get("en", ("", ""))
+        )
+        class_attr = " ".join(classes)
+        return (
+            f'<a href="{href}" class="{class_attr}" title="{title}" '
+            f'aria-label="{label}" style="text-decoration:none;display:flex;align-items:center">'
+            f"{img_tag}</a>"
+        )
+
+    return PIECE_NAV_LINK_RE.sub(repl, template)
 
 
 NAV_FR_ACTIVE_RE = re.compile(
@@ -1617,48 +1770,30 @@ def fix_hardcoded_locale_nav_links(template: str, lang: str) -> str:
     return re.sub(r'href="(/en(?:/[^"]*)?)"', repl, template)
 
 
+def normalize_site_ux_asset_urls(text: str) -> str:
+    """Point any site-ux.css / tht-mobile-nav.js cache-buster at the current href."""
+    text = re.sub(
+        r"/assets/css/site-ux\.css\?v=\d+",
+        SITE_UX_CSS_HREF,
+        text,
+    )
+    text = re.sub(
+        r"/assets/js/tht-mobile-nav\.js\?v=\d+",
+        SITE_UX_JS_SRC,
+        text,
+    )
+    return text
+
+
 def sync_shell_ux_asset_urls(html: str) -> str:
     """Bump cache-busters in bundler shell HTML (outside the embedded template)."""
-    for old_css in (
-        "/assets/css/site-ux.css?v=1",
-        "/assets/css/site-ux.css?v=2",
-        "/assets/css/site-ux.css?v=3",
-        "/assets/css/site-ux.css?v=4",
-        "/assets/css/site-ux.css?v=5",
-        "/assets/css/site-ux.css?v=6",
-        "/assets/css/site-ux.css?v=7",
-        "/assets/css/site-ux.css?v=8",
-    ):
-        html = html.replace(old_css, SITE_UX_CSS_HREF)
-    for old_js in (
-        "/assets/js/tht-mobile-nav.js?v=1",
-        "/assets/js/tht-mobile-nav.js?v=2",
-        "/assets/js/tht-mobile-nav.js?v=3",
-        "/assets/js/tht-mobile-nav.js?v=4",
-        "/assets/js/tht-mobile-nav.js?v=5",
-        "/assets/js/tht-mobile-nav.js?v=6",
-    ):
-        html = html.replace(old_js, SITE_UX_JS_SRC)
-    return html
+    return normalize_site_ux_asset_urls(html)
 
 
 def inject_site_ux_assets(template: str) -> str:
     css_link = f'<link rel="stylesheet" href="{SITE_UX_CSS_HREF}">'
     js_tag = f'<script src="{SITE_UX_JS_SRC}" defer></script>'
-    template = template.replace("/assets/css/site-ux.css?v=1", SITE_UX_CSS_HREF)
-    template = template.replace("/assets/css/site-ux.css?v=2", SITE_UX_CSS_HREF)
-    template = template.replace("/assets/css/site-ux.css?v=3", SITE_UX_CSS_HREF)
-    template = template.replace("/assets/css/site-ux.css?v=4", SITE_UX_CSS_HREF)
-    template = template.replace("/assets/css/site-ux.css?v=5", SITE_UX_CSS_HREF)
-    template = template.replace("/assets/css/site-ux.css?v=6", SITE_UX_CSS_HREF)
-    template = template.replace("/assets/css/site-ux.css?v=7", SITE_UX_CSS_HREF)
-    template = template.replace("/assets/css/site-ux.css?v=8", SITE_UX_CSS_HREF)
-    template = template.replace("/assets/js/tht-mobile-nav.js?v=1", SITE_UX_JS_SRC)
-    template = template.replace("/assets/js/tht-mobile-nav.js?v=2", SITE_UX_JS_SRC)
-    template = template.replace("/assets/js/tht-mobile-nav.js?v=3", SITE_UX_JS_SRC)
-    template = template.replace("/assets/js/tht-mobile-nav.js?v=4", SITE_UX_JS_SRC)
-    template = template.replace("/assets/js/tht-mobile-nav.js?v=5", SITE_UX_JS_SRC)
-    template = template.replace("/assets/js/tht-mobile-nav.js?v=6", SITE_UX_JS_SRC)
+    template = normalize_site_ux_asset_urls(template)
     dup_css = re.compile(
         rf'<link rel="stylesheet" href="{re.escape(SITE_UX_CSS_HREF)}">\s*',
         re.MULTILINE,
@@ -1949,6 +2084,7 @@ def patch_template(template: str, page: str, lang: str) -> str:
     template = fix_logo_home_link(template)
     template = fix_festival_name(template)
     template = fix_nav_lang_contrast(template)
+    template = enhance_piece_nav_links(template, page, lang)
     if page == "index.html":
         template = fix_wp_urls(template)
         template = fix_homepage_agenda(template, lang)
@@ -1968,6 +2104,7 @@ def patch_template(template: str, page: str, lang: str) -> str:
             "▶ Cherche en Corps in San Francisco",
             "▶ Cherche en Corps — teaser",
         )
+        template = enhance_homepage_repertoire_cards(template, lang)
     template = upgrade_root_locale_component(template)
     template = fix_trilingual_nav(template, lang)
     if lang == "no":
