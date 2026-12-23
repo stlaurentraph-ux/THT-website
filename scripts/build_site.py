@@ -1136,7 +1136,7 @@ def set_default_locale(template: str, lang: str) -> str:
 MOBILE_MAX_WIDTH_PX = 1099
 DESKTOP_MIN_WIDTH_PX = 1100
 DESKTOP_MAX_CONTENT_PX = 1400
-SITE_UX_CSS_HREF = "/assets/css/site-ux.css?v=10"
+SITE_UX_CSS_HREF = "/assets/css/site-ux.css?v=11"
 SITE_UX_JS_SRC = "/assets/js/tht-mobile-nav.js?v=8"
 # Inactive [fr/en] label on nav (#08090c / rgba(8,9,12,.92)); AA 4.5:1 vs ~3.2 for rgba(233,236,242,.4)
 NAV_LANG_INACTIVE_COLOR = "#767e8a"

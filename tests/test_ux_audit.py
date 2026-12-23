@@ -86,6 +86,9 @@ def test_site_ux_css_piece_click_affordances():
     assert ".tht-nav-piece" in css
     assert "prefers-reduced-motion" in css
     assert ".tht-nav-drawer a.tht-nav-piece::after" in css
+    assert "cubic-bezier(0.22, 1, 0.36, 1)" in css
+    assert "scaleX(0)" in css
+    assert ".tht-rep-card::after" in css
 
 
 def test_homepage_repertoire_cards_micro_cta_all_locales():
