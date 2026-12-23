@@ -1,5 +1,94 @@
 /* Global UX fixes: desktop cap, contrast, mobile nav chrome. Complements #tht-responsive. */
 
+/* Homepage repertoire cards — clearer tap/click affordance */
+.tht-rep-card img {
+  transition: transform 0.45s ease, opacity 0.35s ease;
+  will-change: transform;
+}
+.tht-rep-card__arrow {
+  transition: color 0.25s ease;
+}
+.tht-rep-card__cta {
+  margin-top: 10px;
+  font: 400 11px "IBM Plex Mono", monospace;
+  color: #e9ecf2;
+  letter-spacing: 0.03em;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  transition: color 0.25s ease;
+}
+.tht-rep-card__cta-arrow {
+  display: inline-block;
+  transition: transform 0.25s ease, color 0.25s ease;
+}
+
+@media (hover: hover) {
+  .tht-rep-card:hover img,
+  .tht-rep-card:focus-visible img {
+    transform: scale(1.03);
+    opacity: 0.95 !important;
+  }
+  .tht-rep-card:hover .tht-rep-card__arrow,
+  .tht-rep-card:focus-visible .tht-rep-card__arrow {
+    color: #5ec9ff !important;
+  }
+  .tht-rep-card:hover .tht-rep-card__cta,
+  .tht-rep-card:focus-visible .tht-rep-card__cta,
+  .tht-rep-card:hover .tht-rep-card__cta-arrow,
+  .tht-rep-card:focus-visible .tht-rep-card__cta-arrow {
+    color: #5ec9ff;
+  }
+  .tht-rep-card:hover .tht-rep-card__cta-arrow,
+  .tht-rep-card:focus-visible .tht-rep-card__cta-arrow {
+    transform: translateX(3px);
+  }
+}
+.tht-rep-card:focus-visible {
+  outline: 2px solid #5ec9ff;
+  outline-offset: -2px;
+}
+
+/* Header piece logos — interactive without changing bar height */
+.tht-nav-piece {
+  opacity: 0.82;
+  border-bottom: 1px solid transparent;
+  padding-bottom: 2px;
+  box-sizing: border-box;
+  transition: opacity 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+.tht-nav-piece:hover,
+.tht-nav-piece:focus-visible {
+  opacity: 1;
+  border-bottom-color: #5ec9ff;
+}
+.tht-nav-piece--active {
+  opacity: 1;
+  border-bottom-color: #e9ecf2;
+}
+.tht-nav-piece:focus-visible {
+  outline: 2px solid #5ec9ff;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tht-rep-card img,
+  .tht-rep-card__arrow,
+  .tht-rep-card__cta,
+  .tht-rep-card__cta-arrow,
+  .tht-nav-piece {
+    transition: none !important;
+  }
+  .tht-rep-card:hover img,
+  .tht-rep-card:focus-visible img {
+    transform: none !important;
+  }
+  .tht-rep-card:hover .tht-rep-card__cta-arrow,
+  .tht-rep-card:focus-visible .tht-rep-card__cta-arrow {
+    transform: none !important;
+  }
+}
+
 @media (min-width: 1100px) {
   [data-screen-label] {
     max-width: 1400px !important;
@@ -279,6 +368,24 @@
     color: #e9ecf2 !important;
     text-decoration: none !important;
     border-bottom: 1px solid rgba(233, 236, 242, 0.08) !important;
+    min-height: 48px !important;
+  }
+  .tht-nav-drawer a.tht-nav-piece {
+    justify-content: space-between !important;
+    opacity: 1 !important;
+    border-bottom-color: rgba(233, 236, 242, 0.08) !important;
+    padding-bottom: 12px !important;
+  }
+  .tht-nav-drawer a.tht-nav-piece::after {
+    content: "→";
+    flex: 0 0 auto;
+    font: 400 13px "IBM Plex Mono", monospace;
+    color: rgba(233, 236, 242, 0.55);
+    margin-left: auto;
+    padding-left: 12px;
+  }
+  .tht-nav-drawer a.tht-nav-piece--active::after {
+    color: #5ec9ff;
   }
   .tht-nav-drawer a img {
     max-height: 28px !important;

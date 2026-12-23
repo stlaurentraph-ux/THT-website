@@ -80,6 +80,45 @@ def test_site_ux_css_declares_1400_cap():
     assert ".fleur-car" in css
 
 
+def test_site_ux_css_piece_click_affordances():
+    css = (ROOT / "assets" / "css" / "site-ux.css").read_text(encoding="utf-8")
+    assert ".tht-rep-card__cta" in css
+    assert ".tht-nav-piece" in css
+    assert "prefers-reduced-motion" in css
+    assert ".tht-nav-drawer a.tht-nav-piece::after" in css
+
+
+def test_homepage_repertoire_cards_micro_cta_all_locales():
+    expectations = {
+        "fr": "voir la pièce",
+        "en": "see the piece",
+        "no": "se forestillingen",
+    }
+    for lang, phrase in expectations.items():
+        html = _page_path("index.html", lang).read_text(encoding="utf-8")
+        _, template = bs.parse_bundle(html)
+        assert "tht-rep-card__cta" in template
+        assert phrase in template, f"{lang} missing micro-CTA"
+
+
+def test_piece_nav_links_accessible_and_active_on_piece_pages():
+    for page, slug in bs.PAGE_ACTIVE_PIECE.items():
+        for lang, _ in LOCALES:
+            html = _page_path(page, lang).read_text(encoding="utf-8")
+            _, template = bs.parse_bundle(html)
+            assert "tht-nav-piece" in template
+            assert f'tht-nav-piece--{slug.replace("-", "_")}--active' not in template
+            assert "tht-nav-piece--active" in template
+            assert 'aria-label="' in template and "title=" in template
+
+
+def test_normalize_site_ux_asset_urls_avoids_v10_corruption():
+    botched = '<link href="/assets/css/site-ux.css?v=100">'
+    fixed = bs.normalize_site_ux_asset_urls(botched)
+    assert "v=100" not in fixed
+    assert bs.SITE_UX_CSS_HREF in fixed
+
+
 def test_patch_template_fr_cherche_nav():
     _, raw = bs.parse_bundle((ROOT / "cherche-en-corps.html").read_text(encoding="utf-8"))
     patched = bs.patch_template(raw, "cherche-en-corps.html", "fr")
